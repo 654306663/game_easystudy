@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="星芽岛">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123B3A"/>
+      <stop offset="1" stop-color="#184C48"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#FFF0CD" stroke-opacity=".16" stroke-width="6"/>
+  <circle cx="256" cy="256" r="162" fill="none" stroke="#FFF0CD" stroke-opacity=".12" stroke-width="6"/>
+  <circle cx="256" cy="250" r="152" fill="#FBF7EC"/>
+  <ellipse cx="256" cy="196" rx="52" ry="32" fill="#E8B04A"/>
+  <ellipse cx="318" cy="250" rx="52" ry="32" fill="#4F97C4" transform="rotate(90 318 250)"/>
+  <ellipse cx="256" cy="306" rx="52" ry="32" fill="#5BA875"/>
+  <ellipse cx="194" cy="250" rx="52" ry="32" fill="#E8795A" transform="rotate(90 194 250)"/>
+  <circle cx="256" cy="250" r="27" fill="#FBF7EC"/>
+  <circle cx="256" cy="250" r="12" fill="#B47E1E"/>
+  <path d="M350 356c26-34 56-34 72-22-10 32-38 50-72 46-12-2-8-16 0-24Z" fill="#7BBF8A"/>
+  <path d="M330 372c8-22 28-36 54-38-2 26-22 46-48 48-8 0-10-4-6-10Z" fill="#5BA875"/>
+  <path d="M312 388 376 342" stroke="#2F6B4A" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="398" cy="132" r="9" fill="#F7D98B"/>
+  <circle cx="128" cy="392" r="6" fill="#F9E8B0"/>
+</svg>

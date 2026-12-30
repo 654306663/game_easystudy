@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#123b3a" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="星芽岛：面向 6–12 岁小学生的 3D 娱乐学习平台。操控探索者在星芽岛走进语文、数学、英语、科学四个学习场景，在 3D 小游戏里动手学习，进度保存在本机。"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="星芽岛" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>星芽岛 · 小学生 3D 学园</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/logo.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app" data-mode="boot">
+      <div id="sky-fallback" class="sky-fallback" aria-hidden="true"></div>
+      <canvas id="scene-canvas" aria-label="星芽岛三维探索场景" tabindex="-1"></canvas>
+
+      <!-- Boot / loading splash -->
+      <section id="boot-screen" class="boot-screen" aria-label="正在进入星芽岛">
+        <div class="boot-inner">
+          <div class="boot-logo" id="boot-logo"></div>
+          <p class="eyebrow light">XINGYA ISLAND</p>
+          <h1 class="boot-title">星芽岛</h1>
+          <p class="boot-sub">每一次动手，都让知识发芽。</p>
+          <div class="boot-loader" aria-hidden="true"><span></span></div>
+          <p id="boot-status" class="boot-status" role="status" aria-live="polite">正在布置小岛…</p>
+          <button id="boot-retry" class="btn ghost-light hidden" type="button">重新加载</button>
+        </div>
+      </section>
+
+      <!-- Onboarding / add profile overlay -->
+      <section id="onboarding" class="onboarding overlay hidden" aria-label="创建探索者档案"></section>
+
+      <!-- World HUD -->
+      <div id="world-ui" class="layer world-ui hidden">
+        <header id="hud-top" class="hud-top">
+          <div class="profile-chip" id="profile-chip">
+            <span class="avatar" id="hud-avatar" aria-hidden="true"></span>
+            <div class="profile-meta">
+              <strong id="hud-name">小探索者</strong>
+              <span id="hud-band">3–4 年级 · 本地档案</span>
+            </div>
+          </div>
+          <div class="zone-chip">
+            <span class="zone-dot" id="zone-dot"></span>
+            <span id="hud-zone">星芽广场</span>
+          </div>
+          <nav class="hud-actions" aria-label="场景菜单">
+            <button id="btn-map" class="hud-btn" type="button" aria-label="打开学科地图">
+              <span data-icon="map"></span><span class="hud-btn-label">学科地图</span>
+            </button>
+            <button id="btn-parent" class="hud-btn" type="button" aria-label="打开成长手册与家长中心">
+              <span data-icon="book"></span><span class="hud-btn-label">成长手册</span>
+            </button>
+            <button id="btn-sound" class="hud-btn icon-btn" type="button" aria-label="声音开关">
+              <span data-icon="volume"></span>
+            </button>
+          </nav>
+        </header>
+
+        <div id="tutorial-card" class="tutorial-card hidden" role="status">
+          <div class="tutorial-icon"><span data-icon="sparkle"></span></div>
+          <div class="tutorial-copy">
+            <strong id="tutorial-title">欢迎来到星芽岛</strong>
+            <p id="tutorial-text"></p>
+          </div>
+          <button id="tutorial-close" class="btn small primary" type="button">知道啦</button>
+        </div>
+
+        <div id="zone-ribbon" class="zone-ribbon hidden" aria-live="polite">
+          <span id="zone-ribbon-eyebrow" class="eyebrow"></span>
+          <strong id="zone-ribbon-title"></strong>
+          <span id="zone-ribbon-text"></span>
+        </div>
+
+        <div id="world-prompt" class="world-prompt hidden">
+          <button id="prompt-btn" class="prompt-btn" type="button">
+            <kbd id="prompt-key">E</kbd>
+            <span class="prompt-copy"><span id="prompt-action">进入</span><strong id="prompt-title"></strong></span>
+            <span data-icon="arrow"></span>
+          </button>
+        </div>
+
+        <div class="world-bottom-left">
+          <div id="control-hint" class="control-hint" aria-hidden="true">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动</span>
+            <span>拖动画面转视角</span>
+            <span>点击地面自动走</span>
+            <span><kbd>E</kbd> 交互</span>
+          </div>
+          <div id="joystick" class="joystick" role="application" aria-label="移动摇杆">
+            <div id="joystick-knob" class="joystick-knob"><span data-icon="compass"></span></div>
+          </div>
+          <p id="touch-hint" class="touch-hint">拖动摇杆移动 · 点地面自动走 · 点学科门进入</p>
+        </div>
+
+        <div class="world-bottom-right">
+          <button id="btn-back-hub" class="back-hub-btn hidden" type="button">
+            <span data-icon="home"></span>回到星芽广场
+          </button>
+          <span id="save-pill" class="save-pill"><i></i><span id="save-text">进度保存在本机</span></span>
+        </div>
+      </div>
+
+      <!-- Mini-game HUD (filled and controlled by GameHost) -->
+      <div id="game-ui" class="layer game-ui hidden">
+        <div class="game-top">
+          <button id="game-exit" class="game-top-btn ghost" type="button">
+            <span data-icon="back"></span><span>退出</span>
+          </button>
+          <div class="game-title-wrap">
+            <div id="game-eyebrow" class="game-eyebrow"></div>
+            <h2 id="game-title"></h2>
+            <div id="game-rounds" class="game-rounds"></div>
+          </div>
+          <button id="game-hint" class="game-top-btn gold" type="button">
+            <span data-icon="hint"></span><span>提示</span>
+          </button>
+        </div>
+        <div id="game-hintbox" class="game-hintbox hidden" role="status" aria-live="polite"></div>
+        <div id="game-feedback" class="game-feedback" role="status" aria-live="polite"></div>
+        <div id="game-root" class="game-root"></div>
+      </div>
+
+      <div id="modal-root" class="modal-root hidden"></div>
+      <div id="toast-root" class="toast-root" aria-live="polite"></div>
+      <div id="fade" class="fade" aria-hidden="true"></div>
+    </div>
+
+    <noscript>
+      <div class="noscript-card">星芽岛需要启用 JavaScript 才能运行。请在浏览器设置中允许 JavaScript 后重新打开。</div>
+    </noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

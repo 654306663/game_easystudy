@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.vite/
+.cache/
+screenshots/probe/
+screenshots/smoke/
+screenshots/safari/

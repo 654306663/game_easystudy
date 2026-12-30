@@ -1,0 +1,776 @@
+{
+  "title": "星芽岛 E2E smoke report",
+  "startedAt": "2026-12-30T05:47:23.342Z",
+  "finishedAt": "2026-12-30T05:50:38.686Z",
+  "durationSeconds": 195,
+  "baseUrl": "http://127.0.0.1:58433/xingya-test/",
+  "browser": "Chromium 131.0.6778.33",
+  "command": "npm run test:e2e",
+  "checks": [
+    {
+      "name": "桌面：首次打开显示创建档案页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "桌面：WebGL2 画布就绪",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "创建档案：保存并进入主城",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "主城：首次出现操作引导",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "主城：四个学科门",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "主城：W 键移动探索者",
+      "ok": true,
+      "detail": "0.00,4.90 → 0.00,3.88"
+    },
+    {
+      "name": "学科地图：四张学科卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "学科地图：显示 12 个玩法",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "地图前往：探索者自动走进齿轮工坊",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "学科场景：三个站点（含 3D 出口）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "学科场景：回到广场入口可交互",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c01：任务板有 3 关",
+      "ok": true,
+      "detail": "汉字积木坊"
+    },
+    {
+      "name": "c01：进入「汉字积木坊」",
+      "ok": true,
+      "detail": "0 / 4 轮"
+    },
+    {
+      "name": "c01：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c01：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 先读句子，想想这个字的意思：水很干净、很清澈。再把和这个意思"
+    },
+    {
+      "name": "c01：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c02：任务板有 3 关",
+      "ok": true,
+      "detail": "诗词灯阵"
+    },
+    {
+      "name": "c02：进入「诗词灯阵」",
+      "ok": true,
+      "detail": "0 / 4 轮"
+    },
+    {
+      "name": "c02：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c02：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 第一句从“春眠”写起：春天睡觉，不知不觉天就亮了。哪盏灯上写"
+    },
+    {
+      "name": "c02：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c03：任务板有 3 关",
+      "ok": true,
+      "detail": "成语飞桥"
+    },
+    {
+      "name": "c03：进入「成语飞桥」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "c03：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "c03：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 先找句子里的关键词：“每天坚持”“整整一个月没有间断”。"
+    },
+    {
+      "name": "c03：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m01：任务板有 3 关",
+      "ok": true,
+      "detail": "果园装箱"
+    },
+    {
+      "name": "m01：进入「果园装箱」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "m01：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m01：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 看看木牌：箱子要装 6 个。再数一数树上的果子，一颗一颗摘进"
+    },
+    {
+      "name": "m01：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m02：任务板有 3 关",
+      "ok": true,
+      "detail": "分数披萨店"
+    },
+    {
+      "name": "m02：进入「分数披萨店」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "m02：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m02：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 订单要 2 等份。先想一想：360° 平均分成 2 份，每份"
+    },
+    {
+      "name": "m02：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m03：任务板有 3 关",
+      "ok": true,
+      "detail": "几何搭建师"
+    },
+    {
+      "name": "m03：进入「几何搭建师」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "m03：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "m03：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 看看蓝图：长 2、宽 2、高 2。先用“放置方块”铺满第一层"
+    },
+    {
+      "name": "m03：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e01：任务板有 3 关",
+      "ok": true,
+      "detail": "字母回声谷"
+    },
+    {
+      "name": "e01：进入「字母回声谷」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "e01：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e01：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 再听一遍，注意 ball 开头的第一个声音，它是 /b/。"
+    },
+    {
+      "name": "e01：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e02：任务板有 3 关",
+      "ok": true,
+      "detail": "单词集市"
+    },
+    {
+      "name": "e02：进入「单词集市」",
+      "ok": true,
+      "detail": "0 / 4 轮"
+    },
+    {
+      "name": "e02：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e02：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 先听一听单词的发音，再看看招牌上的空格：从左到右，一个字母一"
+    },
+    {
+      "name": "e02：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e03：任务板有 3 关",
+      "ok": true,
+      "detail": "问路小镇"
+    },
+    {
+      "name": "e03：进入「问路小镇」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "e03：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "e03：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 目的地是 bakery（面包店）。礼貌的问句要先说 Excu"
+    },
+    {
+      "name": "e03：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s01：任务板有 3 关",
+      "ok": true,
+      "detail": "光影剧场"
+    },
+    {
+      "name": "s01：进入「光影剧场」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "s01：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s01：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 灯离小兔越近，影子就越大。试试“灯靠近小兔”。"
+    },
+    {
+      "name": "s01：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s02：任务板有 3 关",
+      "ok": true,
+      "detail": "电路小屋"
+    },
+    {
+      "name": "s02：进入「电路小屋」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "s02：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s02：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 找一找还空着的导线：电池的“＋”端和开关左端的两个金色端点还"
+    },
+    {
+      "name": "s02：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s03：任务板有 3 关",
+      "ok": true,
+      "detail": "生态补给站"
+    },
+    {
+      "name": "s03：进入「生态补给站」",
+      "ok": true,
+      "detail": "0 / 3 轮"
+    },
+    {
+      "name": "s03：游戏 DOM 面板已渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "s03：三级提示系统可用（当前 L1）",
+      "ok": true,
+      "detail": "提示 1/3 · 指向 先找找谁是不吃别的生物的“生产者”，从它开始点。"
+    },
+    {
+      "name": "s03：退出前二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全部 12 个模板都能在真实 App 中启动并退出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "中途退出不产生学习记录",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：基础关已解锁",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：不平均的切分被真实判定（非自动吸附）",
+      "ok": true,
+      "detail": "{\"round\":\"cut\",\"phase\":\"cut\",\"cuts\":[120],\"knifeAngle\":120,\"locked\":false,\"errors\":1}"
+    },
+    {
+      "name": "M-02：不等分给出角度反馈与重切引导",
+      "ok": true,
+      "detail": "还不太平均：最大的一块约 240°，最小的一块约 120°，每块应接近 180°。点“重切”再来"
+    },
+    {
+      "name": "M-02：重切到 180° 被判定为平均二分",
+      "ok": true,
+      "detail": "{\"round\":\"cut\",\"phase\":\"serve\",\"cuts\":[180],\"knifeAngle\":180,\"locked\":false,\"errors\":1}"
+    },
+    {
+      "name": "M-02：第 1 轮完成（反馈后改正）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：三等分核验通过",
+      "ok": true,
+      "detail": "{\"round\":\"cut\",\"phase\":\"serve\",\"cuts\":[120,240],\"knifeAngle\":240,\"locked\":false,\"errors\":0}"
+    },
+    {
+      "name": "M-02：四等分核验通过",
+      "ok": true,
+      "detail": "{\"round\":\"cut\",\"phase\":\"serve\",\"cuts\":[90,180,270],\"knifeAngle\":270,\"locked\":false,\"errors\":0}"
+    },
+    {
+      "name": "M-02：完成结算弹窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：三星与解锁提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：证据摘要为 独立2 + 改正1",
+      "ok": true,
+      "detail": "数学 · 齿轮工坊 · 基础 分数披萨店 · 完成！  平均分一分 · 获得的 3 枚通关星已记入成长手册  本轮学习证据 独立完成 2 次 · 反馈后改正 1 次 使用提示或重试也没关系，你完成了这次练习。 本轮尝试中"
+    },
+    {
+      "name": "M-02：IndexedDB 已保存关卡与证据",
+      "ok": true,
+      "detail": "[{\"id\":\"math.g34.fraction.intro\",\"evidence\":3,\"sessions\":1,\"mastery\":0.6695,\"level\":\"起步\"}]"
+    },
+    {
+      "name": "M-02：错误标签被记录",
+      "ok": true,
+      "detail": "[{\"mission\":\"m02-m1\",\"errors\":1,\"independent\":false,\"tags\":[\"切分不等\"]}]"
+    },
+    {
+      "name": "M-02：掌握度按证据更新且未一次刷满",
+      "ok": true,
+      "detail": "0.6695"
+    },
+    {
+      "name": "M-02：完成基础关后进阶关解锁",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M-02：比较方向错误被反馈",
+      "ok": true,
+      "detail": "你选了“右边多”，再数一数：左边 3 块、右边 2 块，每块都是 1/4，所以应该是“左边多”。"
+    },
+    {
+      "name": "M-02：比较正确后进入下一轮",
+      "ok": true,
+      "detail": "1 / 3 轮"
+    },
+    {
+      "name": "中途退出不保存未完成关卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新：仍是原档案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新：进度保留，未完成关不出现",
+      "ok": true,
+      "detail": "[\"m02-m1\"]"
+    },
+    {
+      "name": "刷新：回到数学场景",
+      "ok": true,
+      "detail": "math"
+    },
+    {
+      "name": "家长验证：错误答案被拦截",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "成长手册：四学科报告",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "成长手册：统计卡与最近练习",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "成长手册：显示分数披萨目标进度",
+      "ok": true,
+      "detail": "文 语文 · 字林书院  识字 · 古诗 · 成语  不到 1 分钟 · 完成 0 次练习 形旁表意与拼字 汉字积木坊 · 1–2 年级 0% 探索中 古诗顺序与意象 诗词灯阵 · 3–4 年级 0%"
+    },
+    {
+      "name": "导出：文件名与 JSON 格式",
+      "ok": true,
+      "detail": "xingya-backup-小探索者-202612300549.json"
+    },
+    {
+      "name": "导出：带 SHA-256 校验与完整数据",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "导入：校验通过并恢复为新档案",
+      "ok": true,
+      "detail": "1 → 2"
+    },
+    {
+      "name": "导入：学习进度随备份恢复",
+      "ok": true,
+      "detail": "学习档案已导出为 JSON 文件。 备份已恢复为新档案“小探索者”。"
+    },
+    {
+      "name": "成长手册：列出两个本地档案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "档案切换：回到原档案并关闭弹窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "导出提示：记录最近导出时间",
+      "ok": true,
+      "detail": "lastExportAt"
+    },
+    {
+      "name": "Service Worker：已激活并接管页面",
+      "ok": true,
+      "detail": "{\"active\":\"activated\",\"controller\":true}"
+    },
+    {
+      "name": "Service Worker：作用域匹配 GitHub Pages 子路径",
+      "ok": true,
+      "detail": "http://127.0.0.1:58433/xingya-test/"
+    },
+    {
+      "name": "Service Worker：版本化预缓存完整",
+      "ok": true,
+      "detail": "10 项 / xingya-shell-23048b6eb79e"
+    },
+    {
+      "name": "离线：断网刷新仍从缓存启动",
+      "ok": true,
+      "detail": "{\"online\":false,\"bootHidden\":true}"
+    },
+    {
+      "name": "离线：本机档案与进度可用",
+      "ok": true,
+      "detail": "[\"m02-m1\"]"
+    },
+    {
+      "name": "离线：无网络也能进入 3D 玩法",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端创建档案页：无横向溢出",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "name": "移动端：移动端点按友好的表单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端：触发触摸版引导",
+      "ok": true,
+      "detail": "拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门，或"
+    },
+    {
+      "name": "移动端：显示虚拟摇杆与触摸提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端主城：无横向溢出",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "name": "移动端：拖动虚拟摇杆可移动角色",
+      "ok": true,
+      "detail": "0.00,4.90 → 0.00,2.23"
+    },
+    {
+      "name": "移动端：地图四学科完整列出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端学科地图：无横向溢出",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "name": "移动端：任务板可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端：游戏中底部面板在视口内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端：游戏面板无横向溢出",
+      "ok": true,
+      "detail": "{\"sw\":372,\"cw\":372}"
+    },
+    {
+      "name": "移动端：完成一轮并进入第二轮",
+      "ok": true,
+      "detail": "1 / 3 轮"
+    },
+    {
+      "name": "横屏：游戏面板不超出视口且留有 3D 区域",
+      "ok": true,
+      "detail": "{\"rootTop\":189,\"rootBottom\":384,\"topBottom\":56,\"ih\":390,\"iw\":844,\"sw\":844}"
+    },
+    {
+      "name": "横屏：主城摇杆与返回按钮可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动横屏主城：无横向溢出",
+      "ok": true,
+      "detail": "844/844"
+    },
+    {
+      "name": "全程无 console.error 或未捕获异常",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "total": 126,
+    "passed": 126,
+    "failed": 0,
+    "fatal": null
+  },
+  "consoleErrors": [],
+  "screenshots": [
+    "01-desktop-onboarding.png",
+    "02-desktop-hub-tutorial.png",
+    "03-desktop-hub.png",
+    "04-desktop-map.png",
+    "05-desktop-math-zone.png",
+    "06-game-c01.png",
+    "07-game-c02.png",
+    "08-game-c03.png",
+    "09-game-m01.png",
+    "10-game-m02.png",
+    "11-game-m03.png",
+    "12-game-e01.png",
+    "13-game-e02.png",
+    "14-game-e03.png",
+    "15-game-s01.png",
+    "16-game-s02.png",
+    "17-game-s03.png",
+    "18-m02-cut-start.png",
+    "19-m02-unequal-feedback.png",
+    "20-m02-serve.png",
+    "21-m02-four-slices.png",
+    "22-m02-result-m1.png",
+    "23-m02-compare-start.png",
+    "24-m02-compare-taken.png",
+    "25-desktop-after-reload.png",
+    "26-desktop-handbook.png",
+    "27-desktop-after-import.png",
+    "28-desktop-offline-hub.png",
+    "29-desktop-offline-game.png",
+    "30-mobile-onboarding.png",
+    "31-mobile-hub-tutorial.png",
+    "32-mobile-hub.png",
+    "33-mobile-hub-after-joystick.png",
+    "34-mobile-map.png",
+    "35-mobile-m02-board.png",
+    "36-mobile-m02-cut.png",
+    "37-mobile-m02-serve.png",
+    "38-mobile-m02-round2.png",
+    "39-mobile-landscape-game.png",
+    "40-mobile-landscape-hub.png"
+  ],
+  "templates": [
+    {
+      "id": "c01",
+      "title": "汉字积木坊",
+      "cards": 3,
+      "rounds": "0 / 4 轮",
+      "hint": "提示 1/3 · 指向 先读句子，想想这个字的意思：水很干净、很清澈。再把和这个意思有关的偏旁放进发光的字槽。"
+    },
+    {
+      "id": "c02",
+      "title": "诗词灯阵",
+      "cards": 3,
+      "rounds": "0 / 4 轮",
+      "hint": "提示 1/3 · 指向 第一句从“春眠”写起：春天睡觉，不知不觉天就亮了。哪盏灯上写着“不觉晓”？"
+    },
+    {
+      "id": "c03",
+      "title": "成语飞桥",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 先找句子里的关键词：“每天坚持”“整整一个月没有间断”。"
+    },
+    {
+      "id": "m01",
+      "title": "果园装箱",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 看看木牌：箱子要装 6 个。再数一数树上的果子，一颗一颗摘进箱子。"
+    },
+    {
+      "id": "m02",
+      "title": "分数披萨店",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 订单要 2 等份。先想一想：360° 平均分成 2 份，每份应该是多少度？"
+    },
+    {
+      "id": "m03",
+      "title": "几何搭建师",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 看看蓝图：长 2、宽 2、高 2。先用“放置方块”铺满第一层。"
+    },
+    {
+      "id": "e01",
+      "title": "字母回声谷",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 再听一遍，注意 ball 开头的第一个声音，它是 /b/。"
+    },
+    {
+      "id": "e02",
+      "title": "单词集市",
+      "cards": 3,
+      "rounds": "0 / 4 轮",
+      "hint": "提示 1/3 · 指向 先听一听单词的发音，再看看招牌上的空格：从左到右，一个字母一个字母地拼。"
+    },
+    {
+      "id": "e03",
+      "title": "问路小镇",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 目的地是 bakery（面包店）。礼貌的问句要先说 Excuse me，再说 where is the ...。"
+    },
+    {
+      "id": "s01",
+      "title": "光影剧场",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 灯离小兔越近，影子就越大。试试“灯靠近小兔”。"
+    },
+    {
+      "id": "s02",
+      "title": "电路小屋",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 找一找还空着的导线：电池的“＋”端和开关左端的两个金色端点还没连上。"
+    },
+    {
+      "id": "s03",
+      "title": "生态补给站",
+      "cards": 3,
+      "rounds": "0 / 3 轮",
+      "hint": "提示 1/3 · 指向 先找找谁是不吃别的生物的“生产者”，从它开始点。"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+星芽岛 · 构建体积与资源策略报告
+====================================================
+构建目录: dist/（相对 app/；由 npm run build 生成）
+文件数: 13 · 原始 1291.8 KiB · gzip 485.6 KiB
+首屏 (HTML+JS+CSS+manifest): 原始 1122.4 KiB · gzip 319.2 KiB
+最大文件: assets/index-Dzo40WVB.js (1053.6 KiB)
+预缓存条目: 10 · 视频 0 · 音频 0 · 字体 0
+
+按类型:
+  (none)      1 个 · 原始      0.0 KiB · gzip 0.0 KiB
+  .css        1 个 · 原始     60.8 KiB · gzip 12.3 KiB
+  .html       1 个 · 原始      7.0 KiB · gzip 2.3 KiB
+  .js         2 个 · 原始   1056.8 KiB · gzip 305.5 KiB
+  .json       1 个 · 原始      0.4 KiB · gzip 0.2 KiB
+  .png        5 个 · 原始    164.5 KiB · gzip 164.1 KiB
+  .svg        1 个 · 原始      1.4 KiB · gzip 0.6 KiB
+  .webmanifest  1 个 · 原始      0.9 KiB · gzip 0.5 KiB
+
+逐文件:
+  assets/index-Dzo40WVB.js                    1053.6 KiB  gzip   304.1 KiB
+  assets/style-CJ3CVzkX.css                     60.8 KiB  gzip    12.3 KiB
+  icons/maskable-512.png                        60.2 KiB  gzip    59.9 KiB
+  icons/icon-512.png                            55.7 KiB  gzip    55.6 KiB
+  icons/icon-192.png                            22.0 KiB  gzip    22.1 KiB
+  icons/apple-touch-icon.png                    20.6 KiB  gzip    20.6 KiB
+  index.html                                     7.0 KiB  gzip     2.3 KiB
+  icons/icon-64.png                              5.9 KiB  gzip     6.0 KiB
+  sw.js                                          3.2 KiB  gzip     1.4 KiB
+  icons/logo.svg                                 1.4 KiB  gzip     0.6 KiB
+  manifest.webmanifest                           0.9 KiB  gzip     0.5 KiB
+  build-info.json                                0.4 KiB  gzip     0.2 KiB
+  .nojekyll                                      0.0 KiB  gzip     0.0 KiB
+
+检查项:
+  PASS  首屏 gzip ≤ 4.0 MiB  [319.2 KiB]
+  PASS  全量 gzip ≤ 24.0 MiB  [485.6 KiB]
+  PASS  预缓存原始字节 ≤ 32.0 MiB  [1291.8 KiB]
+  PASS  单文件 ≤ 4.5 MiB  [1053.6 KiB]
+  PASS  无视频文件  [0]
+  PASS  无音频/字体等媒体下载  [0]
+  PASS  无 source map  [0]
+  PASS  Service Worker 已注入版本与预缓存  [10]
+  PASS  资源全部使用相对路径（适配 GitHub Pages 子路径）  [是]
+  PASS  页面无 video / iframe 嵌入  [0]
+
+结论: 全部通过
+
+口径说明:
+- 传输按 gzip 计；缓存/学习数据按实际字节计。IndexedDB 学习数据不在 dist/ 中。
+- 首屏仅含 HTML 外壳、入口 JS/CSS 与 manifest；图标与 SW 在首次安装/离线缓存时下载。
+- 所有音效由 Web Audio 实时合成，语音使用浏览器 speechSynthesis，因此没有音频/视频下载文件。

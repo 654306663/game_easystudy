@@ -1,0 +1,15 @@
+# Local tooling & caches
+app/node_modules/
+app/.cache/
+app/.vite/
+app/test-results/
+app/playwright-report/
+app/scripts/_*.mjs
+app/screenshots/probe/
+app/screenshots/smoke/
+app/screenshots/safari/
+build.log
+
+# `app/dist/` is produced by `npm run build` locally and by GitHub Actions.
+# It is intentionally not committed; the workflow builds and deploys it.
+app/dist/
