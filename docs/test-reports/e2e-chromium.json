@@ -1,9 +1,9 @@
 {
   "title": "星芽岛 E2E smoke report",
-  "startedAt": "2026-12-30T05:47:23.342Z",
-  "finishedAt": "2026-12-30T05:50:38.686Z",
-  "durationSeconds": 195,
-  "baseUrl": "http://127.0.0.1:58433/xingya-test/",
+  "startedAt": "2026-12-30T06:02:16.396Z",
+  "finishedAt": "2026-12-30T06:06:04.712Z",
+  "durationSeconds": 228,
+  "baseUrl": "http://127.0.0.1:59245/xingya-test/",
   "browser": "Chromium 131.0.6778.33",
   "command": "npm run test:e2e",
   "checks": [
@@ -35,7 +35,7 @@
     {
       "name": "主城：W 键移动探索者",
       "ok": true,
-      "detail": "0.00,4.90 → 0.00,3.88"
+      "detail": "0.00,4.90 → 0.00,4.08"
     },
     {
       "name": "学科地图：四张学科卡",
@@ -495,7 +495,7 @@
     {
       "name": "导出：文件名与 JSON 格式",
       "ok": true,
-      "detail": "xingya-backup-小探索者-202612300549.json"
+      "detail": "xingya-backup-小探索者-202612300605.json"
     },
     {
       "name": "导出：带 SHA-256 校验与完整数据",
@@ -535,12 +535,12 @@
     {
       "name": "Service Worker：作用域匹配 GitHub Pages 子路径",
       "ok": true,
-      "detail": "http://127.0.0.1:58433/xingya-test/"
+      "detail": "http://127.0.0.1:59245/xingya-test/"
     },
     {
       "name": "Service Worker：版本化预缓存完整",
       "ok": true,
-      "detail": "10 项 / xingya-shell-23048b6eb79e"
+      "detail": "10 项 / xingya-shell-a69eab04e911"
     },
     {
       "name": "离线：断网刷新仍从缓存启动",

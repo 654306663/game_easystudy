@@ -1,6 +1,6 @@
 # WebKit（Safari 引擎）iPhone 视口检查
 
-- 时间：2026-12-30T05:47:13.552Z
+- 时间：2026-12-30T06:05:45.198Z
 - 引擎：Playwright WebKit 18.2
 - 视口：390×844（DPR 2，触摸，iPhone UA）
 - 结果：**16 / 16 通过**
@@ -12,7 +12,7 @@
 | ✅ PASS | WebKit：WebGL 主城启动 |  |
 | ✅ PASS | WebKit：新手引导使用触摸文案 |  |
 | ✅ PASS | WebKit：摇杆与触摸提示可见 |  |
-| ✅ PASS | WebKit：拖动虚拟摇杆移动角色 | 0.00,4.90 → 0.00,0.80 |
+| ✅ PASS | WebKit：拖动虚拟摇杆移动角色 | 0.00,4.90 → 0.00,3.46 |
 | ✅ PASS | WebKit：地图列出四学科 |  |
 | ✅ PASS | WebKit：任务板三关 |  |
 | ✅ PASS | WebKit：进入分数披萨并渲染 3D |  |

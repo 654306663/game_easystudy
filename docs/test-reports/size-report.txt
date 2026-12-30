@@ -1,15 +1,15 @@
 星芽岛 · 构建体积与资源策略报告
 ====================================================
 构建目录: dist/（相对 app/；由 npm run build 生成）
-文件数: 13 · 原始 1291.8 KiB · gzip 485.6 KiB
-首屏 (HTML+JS+CSS+manifest): 原始 1122.4 KiB · gzip 319.2 KiB
+文件数: 13 · 原始 1294.5 KiB · gzip 487.0 KiB
+首屏 (HTML+JS+CSS+manifest): 原始 1125.0 KiB · gzip 320.6 KiB
 最大文件: assets/index-Dzo40WVB.js (1053.6 KiB)
 预缓存条目: 10 · 视频 0 · 音频 0 · 字体 0
 
 按类型:
   (none)      1 个 · 原始      0.0 KiB · gzip 0.0 KiB
   .css        1 个 · 原始     60.8 KiB · gzip 12.3 KiB
-  .html       1 个 · 原始      7.0 KiB · gzip 2.3 KiB
+  .html       1 个 · 原始      9.7 KiB · gzip 3.7 KiB
   .js         2 个 · 原始   1056.8 KiB · gzip 305.5 KiB
   .json       1 个 · 原始      0.4 KiB · gzip 0.2 KiB
   .png        5 个 · 原始    164.5 KiB · gzip 164.1 KiB
@@ -23,7 +23,7 @@
   icons/icon-512.png                            55.7 KiB  gzip    55.6 KiB
   icons/icon-192.png                            22.0 KiB  gzip    22.1 KiB
   icons/apple-touch-icon.png                    20.6 KiB  gzip    20.6 KiB
-  index.html                                     7.0 KiB  gzip     2.3 KiB
+  index.html                                     9.7 KiB  gzip     3.7 KiB
   icons/icon-64.png                              5.9 KiB  gzip     6.0 KiB
   sw.js                                          3.2 KiB  gzip     1.4 KiB
   icons/logo.svg                                 1.4 KiB  gzip     0.6 KiB
@@ -32,9 +32,9 @@
   .nojekyll                                      0.0 KiB  gzip     0.0 KiB
 
 检查项:
-  PASS  首屏 gzip ≤ 4.0 MiB  [319.2 KiB]
-  PASS  全量 gzip ≤ 24.0 MiB  [485.6 KiB]
-  PASS  预缓存原始字节 ≤ 32.0 MiB  [1291.8 KiB]
+  PASS  首屏 gzip ≤ 4.0 MiB  [320.6 KiB]
+  PASS  全量 gzip ≤ 24.0 MiB  [487.0 KiB]
+  PASS  预缓存原始字节 ≤ 32.0 MiB  [1294.5 KiB]
   PASS  单文件 ≤ 4.5 MiB  [1053.6 KiB]
   PASS  无视频文件  [0]
   PASS  无音频/字体等媒体下载  [0]

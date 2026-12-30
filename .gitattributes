@@ -1,0 +1,10 @@
+* text=auto
+
+# Windows launcher must keep CRLF line endings.
+*.bat text eol=crlf
+
+# Binary deliverables
+*.png binary
+*.jpg binary
+*.docx binary
+*.pdf binary

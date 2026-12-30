@@ -143,6 +143,34 @@
     <noscript>
       <div class="noscript-card">星芽岛需要启用 JavaScript 才能运行。请在浏览器设置中允许 JavaScript 后重新打开。</div>
     </noscript>
+    <script>
+      // file:// pages cannot load ES modules (CORS). Show a clear hint instead of
+      // leaving the boot spinner running forever when index.html is double-clicked.
+      (function () {
+        if (location.protocol !== "file:") return;
+        var boot = document.getElementById("boot-screen");
+        if (!boot) return;
+        console.error("星芽岛必须通过 http:// 或 https:// 启动，不能直接双击 index.html。请在 app 目录运行 npm run dev 或 npm run preview。");
+        var style = document.createElement("style");
+        style.textContent =
+          "html,body{margin:0;height:100%;background:#0b2928}" +
+          "#boot-screen{position:fixed!important;inset:0;z-index:99999;display:flex!important;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 90% at 50% 0%,#1d5450,#123b3a 55%,#0b2726);color:#fff9ea;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;text-align:center;opacity:1!important;visibility:visible!important}" +
+          "#boot-screen .boot-inner{max-width:580px}#boot-screen .guard-emoji{font-size:52px;line-height:1;margin-bottom:14px}" +
+          "#boot-screen h1{margin:0 0 12px;font-size:26px;letter-spacing:.06em}#boot-screen p{margin:10px 0;line-height:1.8;color:rgba(255,249,234,.86);font-size:15px}" +
+          "#boot-screen pre{text-align:left;white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.7;color:#f6e7c8;margin:14px 0}" +
+          "#boot-screen code{color:#f6ce74}" +
+          "#onboarding,#world-ui,#game-ui,#modal-root,#scene-canvas{display:none!important}";
+        document.head.appendChild(style);
+        boot.className = "";
+        boot.innerHTML =
+          '<div class="boot-inner"><div class="guard-emoji">🌱</div><h1>请通过本地服务器打开星芽岛</h1>' +
+          "<p>你正在直接打开本地 <code>index.html</code>（<code>file://</code> 协议）。浏览器出于安全限制会拦截 JavaScript 模块，所以页面会一直停在加载状态。</p>" +
+          "<p>请在项目终端里运行：</p><pre>cd app\nnpm install\nnpm run preview</pre>" +
+          "<p>然后打开 <code>http://127.0.0.1:4173/</code></p>" +
+          "<p>也可以使用开发模式：<code>npm run dev</code>，再打开 <code>http://localhost:5173/</code>。<br>Windows 用户可直接双击项目根目录的 <code>start-xingya.bat</code>。</p>" +
+          "<p>部署到 GitHub Pages 后，请通过 <code>https://&lt;用户名&gt;.github.io/&lt;仓库名&gt;/</code> 访问，不要双击本地文件。</p></div>";
+      })();
+    </script>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

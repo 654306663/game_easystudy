@@ -1,8 +1,8 @@
 # 星芽岛 E2E smoke 报告
 
-- 时间：2026-12-30T05:47:23.342Z → 2026-12-30T05:50:38.686Z（195 秒）
+- 时间：2026-12-30T06:02:16.396Z → 2026-12-30T06:06:04.712Z（228 秒）
 - 浏览器：Chromium 131.0.6778.33
-- 测试地址：http://127.0.0.1:58433/xingya-test/（模拟 GitHub Pages 项目子路径）
+- 测试地址：http://127.0.0.1:59245/xingya-test/（模拟 GitHub Pages 项目子路径）
 - 结果：**126 / 126 通过**
 
 ## 检查项
@@ -14,7 +14,7 @@
 | ✅ PASS | 创建档案：保存并进入主城 |  |
 | ✅ PASS | 主城：首次出现操作引导 |  |
 | ✅ PASS | 主城：四个学科门 |  |
-| ✅ PASS | 主城：W 键移动探索者 | 0.00,4.90 → 0.00,3.88 |
+| ✅ PASS | 主城：W 键移动探索者 | 0.00,4.90 → 0.00,4.08 |
 | ✅ PASS | 学科地图：四张学科卡 |  |
 | ✅ PASS | 学科地图：显示 12 个玩法 |  |
 | ✅ PASS | 地图前往：探索者自动走进齿轮工坊 |  |
@@ -106,7 +106,7 @@
 | ✅ PASS | 成长手册：四学科报告 |  |
 | ✅ PASS | 成长手册：统计卡与最近练习 |  |
 | ✅ PASS | 成长手册：显示分数披萨目标进度 | 文 语文 · 字林书院  识字 · 古诗 · 成语  不到 1 分钟 · 完成 0 次练习 形旁表意与拼字 汉字积木坊 · 1–2 年级 0% 探索中 古诗顺序与意象 诗词灯阵 · 3–4 年级 0% |
-| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300549.json |
+| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300605.json |
 | ✅ PASS | 导出：带 SHA-256 校验与完整数据 |  |
 | ✅ PASS | 导入：校验通过并恢复为新档案 | 1 → 2 |
 | ✅ PASS | 导入：学习进度随备份恢复 | 学习档案已导出为 JSON 文件。 备份已恢复为新档案“小探索者”。 |
@@ -114,8 +114,8 @@
 | ✅ PASS | 档案切换：回到原档案并关闭弹窗 |  |
 | ✅ PASS | 导出提示：记录最近导出时间 | lastExportAt |
 | ✅ PASS | Service Worker：已激活并接管页面 | {"active":"activated","controller":true} |
-| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:58433/xingya-test/ |
-| ✅ PASS | Service Worker：版本化预缓存完整 | 10 项 / xingya-shell-23048b6eb79e |
+| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:59245/xingya-test/ |
+| ✅ PASS | Service Worker：版本化预缓存完整 | 10 项 / xingya-shell-a69eab04e911 |
 | ✅ PASS | 离线：断网刷新仍从缓存启动 | {"online":false,"bootHidden":true} |
 | ✅ PASS | 离线：本机档案与进度可用 | ["m02-m1"] |
 | ✅ PASS | 离线：无网络也能进入 3D 玩法 |  |

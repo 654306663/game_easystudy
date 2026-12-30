@@ -8,7 +8,7 @@
 - **PC / Android / iOS 浏览器**：响应式界面、触屏摇杆、安全区适配、横竖屏布局；可安装为 PWA。已在 Chromium 与 WebKit（Safari 引擎，iPhone 视口）中验证。
 - **GitHub Pages 就绪**：全部资源使用相对路径，自带 GitHub Actions 部署工作流，可直接发布到 `https://<用户名>.github.io/<仓库名>/`。
 - **没有视频**：没有 `<video>`、`<iframe>`、视频/音频/字体下载文件；音效由 Web Audio 合成，英语语音使用设备自带的 `speechSynthesis`，文字始终可读。
-- **体积受控**：首屏 gzip 约 320 KiB，全量 gzip 约 486 KiB，资源预缓存约 1.3 MiB，远低于设计文档预算；`npm run size` 会强制校验。
+- **体积受控**：首屏 gzip 约 321 KiB，全量 gzip 约 487 KiB，资源预缓存约 1.3 MiB，远低于设计文档预算；`npm run size` 会强制校验。
 - **本地优先与隐私**：无账号、无广告、无第三方统计、无外部请求；家长可用 7×8 验证进入成长手册并导出/恢复 JSON 备份。
 
 ![星芽广场](docs/screenshots/hub-desktop.png)
@@ -33,22 +33,39 @@
 
 环境要求：Node.js 20+（当前在 Node 26 与 npm 11 下验证）、现代浏览器。
 
+> ⚠️ **不要直接双击 `app/index.html` 或 `app/dist/index.html`。** 浏览器在 `file://` 协议下会拦截 ES 模块（控制台常见报错：`Access to script at 'file:///.../src/main.ts' from origin 'null' has been blocked by CORS policy`），页面会一直停在“正在布置小岛…”。请使用下面的本地 HTTP 服务，或部署后的 `https://` 地址访问。
+
 ```bash
 cd app
 npm install
 npm run dev          # 本地开发：http://localhost:5173/
+# 或者先构建、再启动生产预览：
+npm run build
+npm start            # http://127.0.0.1:4173/ （等同于 npm run preview）
 ```
 
-构建并预览生产包：
+其他常用命令：
 
 ```bash
 cd app
 npm run build        # 类型检查 + Vite 构建 + 注入 Service Worker
-npm run preview      # http://127.0.0.1:4173/
+npm run preview      # http://127.0.0.1:4173/（不强制端口）
+npm run start:lan    # 构建后让同一 Wi-Fi 下的手机访问：http://<电脑局域网IP>:4173/
 npm run size         # 体积、媒体与相对路径门禁，报告写入 screenshots/size-report.txt
 ```
 
+**Windows 一键启动：** 直接双击项目根目录的 [`start-xingya.bat`](start-xingya.bat)。它会自动安装依赖（首次）、构建（首次）、启动 `http://127.0.0.1:4173/` 并尝试打开默认浏览器；保持弹出的命令行窗口开启即可，关闭窗口即停止服务。
+
 > 首次进入只需起一个昵称、选一个探索者形象和学段（1–2 / 3–4 / 5–6 年级），勾选“进度只保存在本机”的说明即可。不需要注册或手机号。
+
+### 常见问题：页面一直 loading / 卡在“正在布置小岛…”
+
+1. **先看地址栏协议**：只有 `http://` 或 `https://` 才能运行；`file://` 一定会卡住。若你是双击 `index.html` 打开的，请改用 `npm run dev` / `npm start` / `start-xingya.bat`，或访问已部署的 GitHub Pages 地址。
+2. **确认本地服务仍在运行**：终端里应显示 `Local: http://127.0.0.1:4173/` 或 `http://localhost:5173/`，并且不要关闭该终端。若端口被占用，Vite 会自动换端口，请以终端打印的地址为准。
+3. **不要打开错的文件**：应访问服务地址，而不是 `app/index.html`、`app/dist/index.html` 或 `src/main.ts`。直接打开时页面现在会显示明确的“请通过本地服务器打开”提示，而不是无限转圈。
+4. **浏览器缓存了旧版本**：强制刷新（`Ctrl+F5` / `Cmd+Shift+R`），或尝试无痕窗口；Service Worker 会在新版本安装后清理旧缓存。
+5. **仍无法启动**：打开浏览器开发者工具 Console 查看错误；启动失败时应用会显示友好错误与“重新加载”按钮（常见原因是 WebGL2 被禁用，可在 Chrome/Edge 设置中开启“硬件加速”后重启浏览器）。把 Console 报错发来即可继续定位。
+6. **手机访问**：手机与电脑连同一 Wi-Fi；运行 `npm run dev` 后用终端打印的 Network 地址，或运行 `npm run start:lan` 后访问 `http://<电脑局域网IP>:4173/`。首次可能需要在 Windows 防火墙中允许 Node.js 访问专用网络。
 
 ## 界面预览
 
@@ -218,8 +235,8 @@ git push -u origin main
 
 | 指标 | 实测 | 设计预算 |
 | --- | --- | --- |
-| 首屏（HTML + 入口 JS/CSS + manifest，gzip） | 约 319 KiB | ≤ 4.0 MiB |
-| 全量 gzip 传输 | 约 486 KiB | ≤ 24.0 MiB |
+| 首屏（HTML + 入口 JS/CSS + manifest，gzip） | 约 320.6 KiB | ≤ 4.0 MiB |
+| 全量 gzip 传输 | 约 487.0 KiB | ≤ 24.0 MiB |
 | 资源预缓存（原始字节，10 项） | 约 1.29 MiB | ≤ 32.0 MiB |
 | 单文件最大 | 约 1.03 MiB（含 Three.js 的入口 JS） | ≤ 4.5 MiB |
 | 视频文件 / `<video>` / `<iframe>` | 0 | 0 |
@@ -309,6 +326,7 @@ git push -u origin main
 ├─ docs/test-reports/                # Chromium / WebKit 测试报告与体积报告（已提交）
 ├─ design/                           # 设计文档源文件（Markdown、生成脚本、图表）
 ├─ .github/workflows/deploy.yml      # GitHub Pages 自动部署
+├─ start-xingya.bat                  # Windows 一键启动本地预览（自动安装/构建/打开浏览器）
 ├─ 星芽岛_小学生娱乐学习平台_设计文档_v1.0.docx
 ├─ 星芽岛_小学生娱乐学习平台_设计文档_v1.0.pdf
 └─ README.md
@@ -373,8 +391,8 @@ npm run test:safari
 
 | 验证 | 命令 / 引擎 | 结果 |
 | --- | --- | --- |
-| 体积与资源策略 | `npm run size`（最终构建） | **10 / 10 项通过**：首屏 gzip 319.2 KiB、全量 gzip 485.6 KiB、预缓存 1291.8 KiB（10 项）、单文件最大 1053.6 KiB；无视频/音频/字体下载、无 source map、无 `<video>/<iframe>`、资源全为相对路径、SW 版本与预缓存已注入 |
-| Chromium 端到端 | `npm run test:e2e`（Chromium 131.0.6778.33，模拟 GitHub Pages 子路径 `/xingya-test/`） | **126 / 126 项通过**，用时 195 秒：桌面 1366×768 全流程（含全部 12 模板启动/提示/退出、M-02 基础关含错误重切、进阶关解锁与比较、刷新恢复、家长验证、成长手册、导出/导入、档案切换、SW 预缓存、断网刷新与断网进玩法）+ 移动 390×844（摇杆、地图、任务板、M-02 切分取份）+ 横屏 844×390；无 console.error / 未捕获异常 |
+| 体积与资源策略 | `npm run size`（最终构建） | **10 / 10 项通过**：首屏 gzip 320.6 KiB、全量 gzip 487.0 KiB、预缓存原始字节 1294.5 KiB（SW 预缓存 10 项）、单文件最大 1053.6 KiB；无视频/音频/字体下载、无 source map、无 `<video>/<iframe>`、资源全为相对路径、SW 版本与预缓存已注入 |
+| Chromium 端到端 | `npm run test:e2e`（Chromium 131.0.6778.33，模拟 GitHub Pages 子路径 `/xingya-test/`） | **126 / 126 项通过**，用时 228 秒：桌面 1366×768 全流程（含全部 12 模板启动/提示/退出、M-02 基础关含错误重切、进阶关解锁与比较、刷新恢复、家长验证、成长手册、导出/导入、档案切换、SW 预缓存、断网刷新与断网进玩法）+ 移动 390×844（摇杆、地图、任务板、M-02 切分取份）+ 横屏 844×390；无 console.error / 未捕获异常 |
 | WebKit / Safari 引擎 | `npm run test:safari`（WebKit 18.2，iPhone 390×844 触屏 + iPhone UA） | **16 / 16 项通过**：创建档案、WebGL 主城、触摸引导、摇杆移动、地图、M-02 基础关完整通关（三星结算）、IndexedDB 刷新保留、家长中心/成长手册；无 console 错误 |
 | 12 模板巡查 | 开发期巡查 + `npm run test:e2e` 自动覆盖 | 12/12 模板进入第 1 关、DOM 面板渲染、L1 提示显示、退出二次确认均正常，无控制台错误；自动化截图见 `app/screenshots/smoke/` |
 | M-02 三关完整流程 | 开发期额外自动化（基础 / 进阶 / 挑战各 3 轮） | 9 轮全部通过（含错误→改正路径）；解锁链 `m1 → m2 → m3`；掌握度 35% → 86%，练习次数 3、独立证据 6，等级到达“熟练”；错误标签 `切分不等`、`比较方向错误`、`运算错误` 均正确写入尝试记录 |
