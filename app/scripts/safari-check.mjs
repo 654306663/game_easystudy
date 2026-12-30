@@ -27,6 +27,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
+  ".glb": "model/gltf-binary",
   ".svg": "image/svg+xml",
 };
 

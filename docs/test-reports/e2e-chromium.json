@@ -1,9 +1,9 @@
 {
   "title": "星芽岛 E2E smoke report",
-  "startedAt": "2026-12-30T07:20:06.095Z",
-  "finishedAt": "2026-12-30T07:23:41.687Z",
-  "durationSeconds": 216,
-  "baseUrl": "http://127.0.0.1:64793/xingya-test/",
+  "startedAt": "2026-12-30T09:31:13.575Z",
+  "finishedAt": "2026-12-30T09:35:06.866Z",
+  "durationSeconds": 233,
+  "baseUrl": "http://127.0.0.1:59257/xingya-test/",
   "browser": "Chromium 131.0.6778.33",
   "command": "npm run test:e2e",
   "checks": [
@@ -28,9 +28,9 @@
       "detail": ""
     },
     {
-      "name": "主城：主角为 22 骨骼 SkinnedMesh（约 5000 面）",
+      "name": "主城：主角为 Blender 导出的 SkinnedMesh（≤24 骨）",
       "ok": true,
-      "detail": "triangles=5087, bones=22, meshes=explorer-body+explorer-outline"
+      "detail": "source=blender, character=fox, triangles=21794, bones=23, meshes=explorer-body+explorer-outline"
     },
     {
       "name": "主城：世界与角色采用卡通渲染",
@@ -51,6 +51,16 @@
       "name": "主城：W 键移动探索者",
       "ok": true,
       "detail": "0.00,4.90 → 0.00,4.08"
+    },
+    {
+      "name": "角色切换：提供四套 Blender 角色，当前项唯一",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "角色切换：立即替换为星芽小岛灵并恢复交互",
+      "ok": true,
+      "detail": "{\"avatar\":\"sprout\",\"characterId\":\"sprout\",\"source\":\"blender\",\"bones\":22,\"modalClosed\":true,\"inputEnabled\":true,\"currentHud\":\"sprout\"}"
     },
     {
       "name": "学科地图：四张学科卡",
@@ -488,6 +498,11 @@
       "detail": "math"
     },
     {
+      "name": "刷新：切换后的 Blender 角色与选择保留",
+      "ok": true,
+      "detail": "{\"avatar\":\"sprout\",\"characterId\":\"sprout\",\"source\":\"blender\"}"
+    },
+    {
       "name": "家长验证：错误答案被拦截",
       "ok": true,
       "detail": ""
@@ -510,7 +525,7 @@
     {
       "name": "导出：文件名与 JSON 格式",
       "ok": true,
-      "detail": "xingya-backup-小探索者-202612300722.json"
+      "detail": "xingya-backup-小探索者-202612300934.json"
     },
     {
       "name": "导出：带 SHA-256 校验与完整数据",
@@ -550,12 +565,12 @@
     {
       "name": "Service Worker：作用域匹配 GitHub Pages 子路径",
       "ok": true,
-      "detail": "http://127.0.0.1:64793/xingya-test/"
+      "detail": "http://127.0.0.1:59257/xingya-test/"
     },
     {
       "name": "Service Worker：版本化预缓存完整",
       "ok": true,
-      "detail": "10 项 / xingya-shell-371891735890"
+      "detail": "22 项 / xingya-shell-2ea2adb92ee3"
     },
     {
       "name": "离线：断网刷新仍从缓存启动",
@@ -664,8 +679,8 @@
     }
   ],
   "summary": {
-    "total": 131,
-    "passed": 131,
+    "total": 134,
+    "passed": 134,
     "failed": 0,
     "fatal": null
   },
@@ -674,43 +689,45 @@
     "01-desktop-onboarding.png",
     "02-desktop-hub-tutorial.png",
     "03-desktop-hub.png",
-    "04-desktop-map.png",
-    "05-desktop-math-zone.png",
-    "06-game-c01.png",
-    "07-game-c02.png",
-    "08-game-c03.png",
-    "09-game-m01.png",
-    "10-game-m02.png",
-    "11-game-m03.png",
-    "12-game-e01.png",
-    "13-game-e02.png",
-    "14-game-e03.png",
-    "15-game-s01.png",
-    "16-game-s02.png",
-    "17-game-s03.png",
-    "18-m02-cut-start.png",
-    "19-m02-unequal-feedback.png",
-    "20-m02-serve.png",
-    "21-m02-four-slices.png",
-    "22-m02-result-m1.png",
-    "23-m02-compare-start.png",
-    "24-m02-compare-taken.png",
-    "25-desktop-after-reload.png",
-    "26-desktop-handbook.png",
-    "27-desktop-after-import.png",
-    "28-desktop-offline-hub.png",
-    "29-desktop-offline-game.png",
-    "30-mobile-onboarding.png",
-    "31-mobile-hub-tutorial.png",
-    "32-mobile-hub.png",
-    "33-mobile-hub-after-joystick.png",
-    "34-mobile-map.png",
-    "35-mobile-m02-board.png",
-    "36-mobile-m02-cut.png",
-    "37-mobile-m02-serve.png",
-    "38-mobile-m02-round2.png",
-    "39-mobile-landscape-game.png",
-    "40-mobile-landscape-hub.png"
+    "04-desktop-character-switch.png",
+    "05-desktop-hub-sprout.png",
+    "06-desktop-map.png",
+    "07-desktop-math-zone.png",
+    "08-game-c01.png",
+    "09-game-c02.png",
+    "10-game-c03.png",
+    "11-game-m01.png",
+    "12-game-m02.png",
+    "13-game-m03.png",
+    "14-game-e01.png",
+    "15-game-e02.png",
+    "16-game-e03.png",
+    "17-game-s01.png",
+    "18-game-s02.png",
+    "19-game-s03.png",
+    "20-m02-cut-start.png",
+    "21-m02-unequal-feedback.png",
+    "22-m02-serve.png",
+    "23-m02-four-slices.png",
+    "24-m02-result-m1.png",
+    "25-m02-compare-start.png",
+    "26-m02-compare-taken.png",
+    "27-desktop-after-reload.png",
+    "28-desktop-handbook.png",
+    "29-desktop-after-import.png",
+    "30-desktop-offline-hub.png",
+    "31-desktop-offline-game.png",
+    "32-mobile-onboarding.png",
+    "33-mobile-hub-tutorial.png",
+    "34-mobile-hub.png",
+    "35-mobile-hub-after-joystick.png",
+    "36-mobile-map.png",
+    "37-mobile-m02-board.png",
+    "38-mobile-m02-cut.png",
+    "39-mobile-m02-serve.png",
+    "40-mobile-m02-round2.png",
+    "41-mobile-landscape-game.png",
+    "42-mobile-landscape-hub.png"
   ],
   "templates": [
     {

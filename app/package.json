@@ -12,6 +12,7 @@
     "start:lan": "vite preview --host 0.0.0.0 --port 4173",
     "size": "node scripts/size-report.mjs",
     "test:e2e": "node scripts/smoke.mjs",
+    "test:characters": "node scripts/character-check.mjs",
     "test:safari": "node scripts/safari-check.mjs"
   },
   "dependencies": {

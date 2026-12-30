@@ -33,6 +33,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
+  ".glb": "model/gltf-binary",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
@@ -190,6 +191,7 @@ const snapshot = (page) =>
       mode: document.querySelector("#app")?.dataset.mode ?? null,
       name: app?.profile?.name ?? null,
       id: app?.profile?.id ?? null,
+      avatar: app?.profile?.avatar ?? null,
       zone: app?.world?.currentZone ?? null,
       missions: (app?.missionProgressList ?? []).map((m) => m.missionId).sort(),
       progress: (app?.progressList ?? []).map((p) => ({ id: p.objectiveId, evidence: p.evidenceCount, sessions: p.sessionCount, mastery: p.mastery, level: p.level })),
@@ -266,20 +268,26 @@ async function runDesktop() {
       }
     });
     const details = ["water-ripples", "rowboat", "shore-reeds", "koi", "fireflies", "butterfly"];
+    const skinnedMeshes = [];
+    ex.model.traverse((o) => {
+      if (o.isSkinnedMesh) skinnedMeshes.push(o);
+    });
     return {
       triangles: ex.stats.triangles,
       bones: ex.skeleton.bones.length,
       skinned: ex.mesh.isSkinnedMesh,
-      meshes: ex.model.children.filter((c) => c.isSkinnedMesh).map((c) => c.name),
+      meshes: skinnedMeshes.map((c) => c.name),
       toonMaterials,
       characterToon: Boolean(ex.mesh.material?.isMeshToonMaterial && ex.mesh.material.gradientMap),
+      source: ex.stats.source,
+      characterId: ex.characterId,
       details: Object.fromEntries(details.map((name) => [name, Boolean(app.world.scene.getObjectByName(name))])),
     };
   });
   check(
-    "主城：主角为 22 骨骼 SkinnedMesh（约 5000 面）",
-    rig.skinned && rig.bones === 22 && rig.triangles >= 4900 && rig.triangles <= 5200 && rig.meshes.includes("explorer-body") && rig.meshes.includes("explorer-outline"),
-    `triangles=${rig.triangles}, bones=${rig.bones}, meshes=${rig.meshes.join("+")}`,
+    "主城：主角为 Blender 导出的 SkinnedMesh（≤24 骨）",
+    rig.skinned && rig.source === "blender" && rig.characterId === "fox" && rig.bones >= 19 && rig.bones <= 24 && rig.triangles >= 4000 && rig.triangles <= 30000 && rig.meshes.includes("explorer-body") && rig.meshes.includes("explorer-outline"),
+    `source=${rig.source}, character=${rig.characterId}, triangles=${rig.triangles}, bones=${rig.bones}, meshes=${rig.meshes.join("+")}`,
   );
   check("主城：世界与角色采用卡通渲染", rig.toonMaterials >= 20 && rig.characterToon, `toon materials=${rig.toonMaterials}, character toon=${rig.characterToon}`);
   check("主城：水面波纹与岸边细节已加入", Object.values(rig.details).every(Boolean), JSON.stringify(rig.details));
@@ -295,6 +303,41 @@ async function runDesktop() {
   const afterWalk = await page.evaluate(() => window.__xingyaApp.world.getSnapshot().position);
   check("主城：W 键移动探索者", Math.hypot(afterWalk.x - beforeWalk.x, afterWalk.z - beforeWalk.z) > 0.05, `${beforeWalk.x.toFixed(2)},${beforeWalk.z.toFixed(2)} → ${afterWalk.x.toFixed(2)},${afterWalk.z.toFixed(2)}`);
   await shot(page, "desktop-hub");
+
+  // ---------------- Character switching (Blender explorers) ----------------
+  await page.locator("#btn-character").click();
+  await page.waitForSelector(".character-modal");
+  check(
+    "角色切换：提供四套 Blender 角色，当前项唯一",
+    (await page.locator(".character-card").count()) === 4 && (await page.locator(".character-card.is-current").count()) === 1,
+  );
+  await shot(page, "desktop-character-switch");
+  await page.locator('.character-card[data-character="sprout"]').click();
+  await page.waitForFunction(
+    () => window.__xingyaApp?.profile?.avatar === "sprout" && window.__xingyaApp.world.explorer?.characterId === "sprout",
+    null,
+    { timeout: 20000 },
+  );
+  await page.waitForTimeout(700);
+  const switched = await page.evaluate(() => {
+    const app = window.__xingyaApp;
+    const ex = app.world.explorer;
+    return {
+      avatar: app.profile?.avatar,
+      characterId: ex?.characterId,
+      source: ex?.stats?.source,
+      bones: ex?.skeleton?.bones.length,
+      modalClosed: document.querySelector("#modal-root")?.classList.contains("hidden") === true,
+      inputEnabled: app.world.inputEnabled === true,
+      currentHud: document.querySelector("#profile-chip")?.getAttribute("data-character"),
+    };
+  });
+  check(
+    "角色切换：立即替换为星芽小岛灵并恢复交互",
+    switched.avatar === "sprout" && switched.characterId === "sprout" && switched.source === "blender" && switched.modalClosed && switched.inputEnabled && switched.currentHud === "sprout",
+    JSON.stringify(switched),
+  );
+  await shot(page, "desktop-hub-sprout");
 
   await page.locator("#btn-map").click();
   await page.waitForSelector(".map-subject-card");
@@ -453,6 +496,16 @@ async function runDesktop() {
   check("刷新：仍是原档案", reloaded.name === "小探索者" && (await page.locator("#hud-name").innerText()) === "小探索者");
   check("刷新：进度保留，未完成关不出现", reloaded.missions.includes("m02-m1") && !reloaded.missions.includes("m02-m2") && reloaded.progress[0].evidence === 3, JSON.stringify(reloaded.missions));
   check("刷新：回到数学场景", reloaded.zone === "math" && (await page.locator("#hud-zone").innerText()).includes("数学"), `${reloaded.zone}`);
+  const reloadedCharacter = await page.evaluate(() => ({
+    avatar: window.__xingyaApp.profile?.avatar,
+    characterId: window.__xingyaApp.world.explorer?.characterId,
+    source: window.__xingyaApp.world.explorer?.stats?.source,
+  }));
+  check(
+    "刷新：切换后的 Blender 角色与选择保留",
+    reloadedCharacter.avatar === "sprout" && reloadedCharacter.characterId === "sprout" && reloadedCharacter.source === "blender",
+    JSON.stringify(reloadedCharacter),
+  );
   await shot(page, "desktop-after-reload");
   const originalId = reloaded.id;
 

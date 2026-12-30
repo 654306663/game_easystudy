@@ -1,4 +1,4 @@
-import { APP_VERSION, CONTENT_VERSION, DB_NAME, DB_VERSION, MAX_PROFILES, OBJECTIVES } from "./content";
+import { APP_VERSION, CONTENT_VERSION, DB_NAME, DB_VERSION, MAX_PROFILES, OBJECTIVES, normalizeAvatarId } from "./content";
 import type {
   AttemptRecord,
   BackupFile,
@@ -114,16 +114,19 @@ export class AppDB {
 
   async listProfiles(): Promise<Profile[]> {
     const all = await this.getAll<Profile>("profiles");
-    return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return all
+      .map((profile) => ({ ...profile, avatar: normalizeAvatarId(profile.avatar) }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   async getProfile(id: string): Promise<Profile | undefined> {
-    return this.getOne<Profile>("profiles", id);
+    const profile = await this.getOne<Profile>("profiles", id);
+    return profile ? { ...profile, avatar: normalizeAvatarId(profile.avatar) } : undefined;
   }
 
   async putProfile(profile: Profile): Promise<void> {
     const tx = this.db.transaction("profiles", "readwrite");
-    tx.objectStore("profiles").put(profile);
+    tx.objectStore("profiles").put({ ...profile, avatar: normalizeAvatarId(profile.avatar) });
     await txDone(tx);
   }
 
@@ -293,7 +296,10 @@ export class AppDB {
     const profile: Profile = {
       id: newId,
       name: String(oldProfile.name).slice(0, 12),
-      avatar: ["fox", "panda", "rabbit", "tiger"].includes(oldProfile.avatar) ? oldProfile.avatar : "fox",
+      // v1 profiles picked panda/rabbit/tiger as a 2D avatar. With the Blender
+      // explorers those legacy ids map onto the four 3D characters and keep
+      // all learning records intact.
+      avatar: normalizeAvatarId(oldProfile.avatar),
       band: oldProfile.band,
       createdAt: now,
       lastActiveAt: now,

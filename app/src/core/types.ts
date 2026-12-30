@@ -1,7 +1,9 @@
 export type Band = "1-2" | "3-4" | "5-6";
 export type SubjectId = "chinese" | "math" | "english" | "science";
 export type ZoneId = "hub" | SubjectId;
-export type AvatarId = "fox" | "panda" | "rabbit" | "tiger";
+/** Selectable Blender-authored explorers. Legacy profile values are migrated
+ *  in `normalizeAvatarId` (panda → explorer, rabbit → sprout, tiger → story). */
+export type AvatarId = "fox" | "explorer" | "sprout" | "story";
 export type MasteryLevel = "探索中" | "起步" | "稳固" | "熟练";
 export type EvidenceKind = "independent" | "corrected" | "hinted" | "notDone";
 export type HintLevel = 1 | 2 | 3;

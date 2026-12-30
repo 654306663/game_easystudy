@@ -8,6 +8,8 @@ export interface ExplorerStats {
   skinnedMeshes: number;
   materials: number;
   byBone: Record<string, number>;
+  /** "blender" for GLB assets, "legacy" for the procedural fallback. */
+  source?: "blender" | "legacy";
 }
 
 export interface Explorer {
@@ -21,6 +23,10 @@ export interface Explorer {
   skeleton: THREE.Skeleton;
   /** Named rest positions for tooling/tests. */
   boneNames: string[];
+  /** The selected Blender character / avatar id (set by the model library). */
+  characterId?: string;
+  /** Release per-instance animation/material resources when switching away. */
+  dispose?(): void;
 }
 
 type BoneName =
@@ -433,6 +439,7 @@ export function createExplorer(outfitColor = "#E8795A", hatColor = "#E8B04A"): E
     skinnedMeshes: 2,
     materials: 2,
     byBone: trisByBone,
+    source: "legacy",
   };
 
   // ----- animation state ---------------------------------------------------

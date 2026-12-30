@@ -1,4 +1,4 @@
-import type { Band, ObjectiveDef, SubjectId, SubjectMeta, TemplateDef } from "./types";
+import type { AvatarId, Band, ObjectiveDef, SubjectId, SubjectMeta, TemplateDef } from "./types";
 
 export const APP_VERSION = "1.0.0";
 export const CONTENT_VERSION = "2026.12.0";
@@ -63,12 +63,97 @@ export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
 
 export const SUBJECT_ORDER: SubjectId[] = ["chinese", "math", "english", "science"];
 
-export const AVATARS: { id: "fox" | "panda" | "rabbit" | "tiger"; emoji: string; label: string; color: string }[] = [
-  { id: "fox", emoji: "🦊", label: "小狐狸", color: "#EE8B5E" },
-  { id: "panda", emoji: "🐼", label: "小熊猫", color: "#5B8E7D" },
-  { id: "rabbit", emoji: "🐰", label: "小兔子", color: "#D9A23A" },
-  { id: "tiger", emoji: "🐯", label: "小老虎", color: "#C9852F" },
+export interface AvatarDef {
+  id: AvatarId;
+  emoji: string;
+  label: string;
+  color: string;
+  soft: string;
+  /** Public portrait rendered from the same Blender model used in the world. */
+  portrait: string;
+  /** Square face thumbnail used in the HUD and profile lists. */
+  face: string;
+  tagline: string;
+  trait: string;
+}
+
+/** Order is also the order of the onboarding / switch-character cards. */
+export const AVATARS: AvatarDef[] = [
+  {
+    id: "fox",
+    emoji: "🦊",
+    label: "小狐狸",
+    color: "#EE8B5E",
+    soft: "#FBE3D4",
+    portrait: "characters/fox.png",
+    face: "characters/fox-face.png",
+    tagline: "机灵、勇敢的动物探险队小队长",
+    trait: "大尾巴和小背包",
+  },
+  {
+    id: "explorer",
+    emoji: "🧭",
+    label: "小探险家",
+    color: "#E8795A",
+    soft: "#FBE7DF",
+    portrait: "characters/explorer.png",
+    face: "characters/explorer-face.png",
+    tagline: "温暖、好奇，背上行囊就出发",
+    trait: "软草帽和铺盖卷",
+  },
+  {
+    id: "sprout",
+    emoji: "🌱",
+    label: "星芽小岛灵",
+    color: "#5BA875",
+    soft: "#E2F1E6",
+    portrait: "characters/sprout.png",
+    face: "characters/sprout-face.png",
+    tagline: "从星芽树里诞生的植物小精灵",
+    trait: "头顶星芽和叶斗篷",
+  },
+  {
+    id: "story",
+    emoji: "📖",
+    label: "绘本少年",
+    color: "#4F97C4",
+    soft: "#E1EFF8",
+    portrait: "characters/story.png",
+    face: "characters/story-face.png",
+    tagline: "安静温柔，喜欢观察的小岛少年",
+    trait: "帆布帽和长围巾",
+  },
 ];
+
+/** Profiles created before the Blender characters keep their learning data. */
+const LEGACY_AVATAR_MAP: Record<string, AvatarId> = {
+  fox: "fox",
+  panda: "explorer",
+  rabbit: "sprout",
+  tiger: "story",
+};
+
+export function normalizeAvatarId(value: unknown): AvatarId {
+  if (typeof value === "string") {
+    if (AVATARS.some((a) => a.id === value)) return value as AvatarId;
+    if (value in LEGACY_AVATAR_MAP) return LEGACY_AVATAR_MAP[value];
+  }
+  return AVATARS[0].id;
+}
+
+export function avatarById(value: unknown): AvatarDef {
+  const id = normalizeAvatarId(value);
+  return AVATARS.find((a) => a.id === id) ?? AVATARS[0];
+}
+
+/** Relative URL works both at `/` and under a GitHub Pages sub-path. */
+export function avatarPortraitUrl(avatar: AvatarDef): string {
+  return `./${avatar.portrait}`;
+}
+
+export function avatarFaceUrl(avatar: AvatarDef): string {
+  return `./${avatar.face}`;
+}
 
 export const OBJECTIVES: Record<string, ObjectiveDef> = {
   "chn.g12.radical": {

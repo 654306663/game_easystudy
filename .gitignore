@@ -10,6 +10,10 @@ app/screenshots/rig/
 app/screenshots/ui-audit/
 app/screenshots/smoke/
 app/screenshots/safari/
+app/screenshots/characters/
+app/tools/blender/preview_debug/
+app/tools/blender/__pycache__/
+*.blend1
 build.log
 
 # `app/dist/` is produced by `npm run build` locally and by GitHub Actions.

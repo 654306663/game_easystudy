@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AVATARS, SUBJECTS, TEMPLATES_BY_ID, TEMPLATES_BY_SUBJECT, ZONE_META } from "../core/content";
+import { SUBJECTS, TEMPLATES_BY_ID, TEMPLATES_BY_SUBJECT, ZONE_META, avatarById } from "../core/content";
 import type { Stage } from "../core/stage";
 import type { Profile, SubjectId, ZoneId } from "../core/types";
 import { createGameScene, disposeThree } from "../games/kit";
@@ -35,7 +35,8 @@ import {
   createPagoda,
   makeStarTree,
 } from "./art";
-import { createExplorer, type Explorer } from "./character";
+import type { Explorer } from "./character";
+import { createCharacterExplorer } from "./characterModel";
 
 export interface WorldNearby {
   kind: "subject" | "station" | "hub";
@@ -247,6 +248,23 @@ export class WorldEngine {
 
   setProfile(profile: Profile | null): void {
     this.profile = profile;
+  }
+
+  /**
+   * Swap the selected Blender explorer in place, keeping the current zone,
+   * position, camera and all learning state untouched. Used by the HUD's
+   * “切换角色” modal; the caller persists the new profile.avatar.
+   */
+  refreshCharacter(): void {
+    if (!this.scene || !this.explorer || !this.profile) return;
+    const old = this.explorer;
+    this.scene.remove(old.root);
+    old.dispose?.();
+    const avatar = avatarById(this.profile.avatar);
+    const next = createCharacterExplorer(avatar.id);
+    this.explorer = next;
+    this.scene.add(next.root);
+    this.syncExplorerImmediate();
   }
 
   setInputEnabled(enabled: boolean): void {
@@ -806,8 +824,8 @@ export class WorldEngine {
     sunHalo.position.copy(sun.position).multiplyScalar(0.99);
     sunHalo.lookAt(0, 2, 0);
     scene.add(sunHalo);
-    const avatar = AVATARS.find((a) => a.id === (this.profile?.avatar ?? "fox")) ?? AVATARS[0];
-    this.explorer = createExplorer(avatar.color, "#EAB34F");
+    const avatar = avatarById(this.profile?.avatar);
+    this.explorer = createCharacterExplorer(avatar.id);
     scene.add(this.explorer.root);
     if (zone === "hub") this.buildHub(theme);
     else this.buildZone(theme, zone);

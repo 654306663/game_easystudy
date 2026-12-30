@@ -1,9 +1,9 @@
 # 星芽岛 E2E smoke 报告
 
-- 时间：2026-12-30T07:20:06.095Z → 2026-12-30T07:23:41.687Z（216 秒）
+- 时间：2026-12-30T09:31:13.575Z → 2026-12-30T09:35:06.866Z（233 秒）
 - 浏览器：Chromium 131.0.6778.33
-- 测试地址：http://127.0.0.1:64793/xingya-test/（模拟 GitHub Pages 项目子路径）
-- 结果：**131 / 131 通过**
+- 测试地址：http://127.0.0.1:59257/xingya-test/（模拟 GitHub Pages 项目子路径）
+- 结果：**134 / 134 通过**
 
 ## 检查项
 
@@ -13,11 +13,13 @@
 | ✅ PASS | 桌面：WebGL2 画布就绪 |  |
 | ✅ PASS | 创建档案：保存并进入主城 |  |
 | ✅ PASS | 主城：首次出现操作引导 |  |
-| ✅ PASS | 主城：主角为 22 骨骼 SkinnedMesh（约 5000 面） | triangles=5087, bones=22, meshes=explorer-body+explorer-outline |
+| ✅ PASS | 主城：主角为 Blender 导出的 SkinnedMesh（≤24 骨） | source=blender, character=fox, triangles=21794, bones=23, meshes=explorer-body+explorer-outline |
 | ✅ PASS | 主城：世界与角色采用卡通渲染 | toon materials=129, character toon=true |
 | ✅ PASS | 主城：水面波纹与岸边细节已加入 | {"water-ripples":true,"rowboat":true,"shore-reeds":true,"koi":true,"fireflies":true,"butterfly":true} |
 | ✅ PASS | 主城：四个学科门 |  |
 | ✅ PASS | 主城：W 键移动探索者 | 0.00,4.90 → 0.00,4.08 |
+| ✅ PASS | 角色切换：提供四套 Blender 角色，当前项唯一 |  |
+| ✅ PASS | 角色切换：立即替换为星芽小岛灵并恢复交互 | {"avatar":"sprout","characterId":"sprout","source":"blender","bones":22,"modalClosed":true,"inputEnabled":true,"currentH |
 | ✅ PASS | 学科地图：四张学科卡 |  |
 | ✅ PASS | 学科地图：显示 12 个玩法 |  |
 | ✅ PASS | 地图前往：探索者自动走进齿轮工坊 |  |
@@ -105,11 +107,12 @@
 | ✅ PASS | 刷新：仍是原档案 |  |
 | ✅ PASS | 刷新：进度保留，未完成关不出现 | ["m02-m1"] |
 | ✅ PASS | 刷新：回到数学场景 | math |
+| ✅ PASS | 刷新：切换后的 Blender 角色与选择保留 | {"avatar":"sprout","characterId":"sprout","source":"blender"} |
 | ✅ PASS | 家长验证：错误答案被拦截 |  |
 | ✅ PASS | 成长手册：四学科报告 |  |
 | ✅ PASS | 成长手册：统计卡与最近练习 |  |
 | ✅ PASS | 成长手册：显示分数披萨目标进度 | 文 语文 · 字林书院  识字 · 古诗 · 成语  不到 1 分钟 · 完成 0 次练习 形旁表意与拼字 汉字积木坊 · 1–2 年级 0% 探索中 古诗顺序与意象 诗词灯阵 · 3–4 年级 0% |
-| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300722.json |
+| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300934.json |
 | ✅ PASS | 导出：带 SHA-256 校验与完整数据 |  |
 | ✅ PASS | 导入：校验通过并恢复为新档案 | 1 → 2 |
 | ✅ PASS | 导入：学习进度随备份恢复 | 备份已恢复为新档案“小探索者”。 |
@@ -117,8 +120,8 @@
 | ✅ PASS | 档案切换：回到原档案并关闭弹窗 |  |
 | ✅ PASS | 导出提示：记录最近导出时间 | lastExportAt |
 | ✅ PASS | Service Worker：已激活并接管页面 | {"active":"activated","controller":true} |
-| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:64793/xingya-test/ |
-| ✅ PASS | Service Worker：版本化预缓存完整 | 10 项 / xingya-shell-371891735890 |
+| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:59257/xingya-test/ |
+| ✅ PASS | Service Worker：版本化预缓存完整 | 22 项 / xingya-shell-2ea2adb92ee3 |
 | ✅ PASS | 离线：断网刷新仍从缓存启动 | {"online":false,"bootHidden":true} |
 | ✅ PASS | 离线：本机档案与进度可用 | ["m02-m1"] |
 | ✅ PASS | 离线：无网络也能进入 3D 玩法 |  |
@@ -163,43 +166,45 @@
 - 01-desktop-onboarding.png
 - 02-desktop-hub-tutorial.png
 - 03-desktop-hub.png
-- 04-desktop-map.png
-- 05-desktop-math-zone.png
-- 06-game-c01.png
-- 07-game-c02.png
-- 08-game-c03.png
-- 09-game-m01.png
-- 10-game-m02.png
-- 11-game-m03.png
-- 12-game-e01.png
-- 13-game-e02.png
-- 14-game-e03.png
-- 15-game-s01.png
-- 16-game-s02.png
-- 17-game-s03.png
-- 18-m02-cut-start.png
-- 19-m02-unequal-feedback.png
-- 20-m02-serve.png
-- 21-m02-four-slices.png
-- 22-m02-result-m1.png
-- 23-m02-compare-start.png
-- 24-m02-compare-taken.png
-- 25-desktop-after-reload.png
-- 26-desktop-handbook.png
-- 27-desktop-after-import.png
-- 28-desktop-offline-hub.png
-- 29-desktop-offline-game.png
-- 30-mobile-onboarding.png
-- 31-mobile-hub-tutorial.png
-- 32-mobile-hub.png
-- 33-mobile-hub-after-joystick.png
-- 34-mobile-map.png
-- 35-mobile-m02-board.png
-- 36-mobile-m02-cut.png
-- 37-mobile-m02-serve.png
-- 38-mobile-m02-round2.png
-- 39-mobile-landscape-game.png
-- 40-mobile-landscape-hub.png
+- 04-desktop-character-switch.png
+- 05-desktop-hub-sprout.png
+- 06-desktop-map.png
+- 07-desktop-math-zone.png
+- 08-game-c01.png
+- 09-game-c02.png
+- 10-game-c03.png
+- 11-game-m01.png
+- 12-game-m02.png
+- 13-game-m03.png
+- 14-game-e01.png
+- 15-game-e02.png
+- 16-game-e03.png
+- 17-game-s01.png
+- 18-game-s02.png
+- 19-game-s03.png
+- 20-m02-cut-start.png
+- 21-m02-unequal-feedback.png
+- 22-m02-serve.png
+- 23-m02-four-slices.png
+- 24-m02-result-m1.png
+- 25-m02-compare-start.png
+- 26-m02-compare-taken.png
+- 27-desktop-after-reload.png
+- 28-desktop-handbook.png
+- 29-desktop-after-import.png
+- 30-desktop-offline-hub.png
+- 31-desktop-offline-game.png
+- 32-mobile-onboarding.png
+- 33-mobile-hub-tutorial.png
+- 34-mobile-hub.png
+- 35-mobile-hub-after-joystick.png
+- 36-mobile-map.png
+- 37-mobile-m02-board.png
+- 38-mobile-m02-cut.png
+- 39-mobile-m02-serve.png
+- 40-mobile-m02-round2.png
+- 41-mobile-landscape-game.png
+- 42-mobile-landscape-hub.png
 
 ## 说明
 

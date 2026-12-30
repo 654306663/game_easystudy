@@ -1186,14 +1186,15 @@ export function rgbHex(c: THREE.Color): string {
 
 export function avatarColor(avatar: AvatarId): string {
   switch (avatar) {
-    case "panda":
-      return "#6FA28F";
-    case "rabbit":
-      return "#D9A23A";
-    case "tiger":
-      return "#D18B33";
-    default:
+    case "explorer":
       return "#E8795A";
+    case "sprout":
+      return "#5BA875";
+    case "story":
+      return "#4F97C4";
+    case "fox":
+    default:
+      return "#EE8B5E";
   }
 }
 

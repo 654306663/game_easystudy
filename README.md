@@ -4,13 +4,13 @@
 
 面向 6–12 岁小学生的 **3D 探索学习 PWA**。孩子操控小探索者走进星芽岛，在语文、数学、英语、科学四个学科场景里完成 12 个 3D 小游戏、36 个关卡；学习进度、掌握度和复习计划全部保存在本机浏览器，离线也能继续玩。
 
-- **纯静态 HTML5**：Vite + TypeScript + Three.js，构建产物为 CSS/JS/PNG/SVG，无后端、无数据库服务。
-- **带骨骼的卡通主角**：22 根骨骼的 `SkinnedMesh` 探索者，5,087 三角面，带反向外壳描边、眨眼与行走/待机动画；主城、四个学科场景和主角统一使用 4 阶卡通渐变着色。
+- **纯静态 HTML5**：Vite + TypeScript + Three.js，构建产物为 CSS/JS/PNG/SVG/GLB，无后端、无数据库服务。
+- **四位可切换的 Blender 探索者**：小狐狸、小探险家、星芽小岛灵、绘本少年，均由 Blender 5.3 脚本建模并导出为带骨骼的 `.glb`（19–23 根骨骼、1.7–2.2 万三角面）；带 Idle / Walk 动画、顶点色与薄描边。创建档案时可选，进岛后在右上角「换角色」中即时切换并随档案保存。
 - **会呼吸的水面**：GLSL 水面波纹（7 组中心的扩散环、岸边泡沫、宽波带与圆形波光）、岸边芦苇、锦鲤、泊岸小船、睡莲，以及萤火虫和蝴蝶。
 - **PC / Android / iOS 浏览器**：响应式界面、触屏摇杆、安全区适配、横竖屏布局；可安装为 PWA。已在 Chromium 与 WebKit（Safari 引擎，iPhone 视口）中验证。
 - **GitHub Pages 就绪**：全部资源使用相对路径，自带 GitHub Actions 部署工作流，可直接发布到 `https://<用户名>.github.io/<仓库名>/`。
 - **没有视频**：没有 `<video>`、`<iframe>`、视频/音频/字体下载文件；音效由 Web Audio 合成，英语语音使用设备自带的 `speechSynthesis`，文字始终可读。
-- **体积受控**：首屏 gzip 约 331 KiB，全量 gzip 约 497 KiB，资源预缓存约 1.3 MiB，远低于设计文档预算；`npm run size` 会强制校验。
+- **体积受控**：首屏 gzip 约 360 KiB，全量 gzip 约 2.8 MiB（含四套角色 GLB），资源预缓存约 5.5 MiB，仍远低于设计预算；`npm run size` 会强制校验。
 - **本地优先与隐私**：无账号、无广告、无第三方统计、无外部请求；家长可用 7×8 验证进入成长手册并导出/恢复 JSON 备份。
 
 ![星芽广场](docs/screenshots/hub-desktop.png)
@@ -86,10 +86,12 @@ npm run size         # 体积、媒体与相对路径门禁，报告写入 scree
 | ![手机主城](docs/screenshots/hub-mobile.png) | ![手机分数披萨](docs/screenshots/m02-mobile.png) |
 | 成长手册 / 家长中心 | 离线状态（Service Worker） |
 | ![成长手册](docs/screenshots/handbook.png) | ![离线主城](docs/screenshots/offline-hub.png) |
-| 主角 · 22 骨骼 SkinnedMesh（5,087 三角面） | 水面波纹 · 小船、芦苇、锦鲤与睡莲 |
-| ![主角近景](docs/screenshots/character.png) | ![水面细节](docs/screenshots/water.png) |
+| 四位 Blender 探索者（可随时切换） | 岛内「换角色」面板 |
+| ![探索者阵容](docs/screenshots/character-lineup.png) | ![角色切换](docs/screenshots/character-switch.png) |
+| 手机端「换角色」面板（390×844） | 水面波纹 · 小船、芦苇、锦鲤与睡莲 |
+| ![手机切换](docs/screenshots/character-switch-mobile.png) | ![水面细节](docs/screenshots/water.png) |
 
-更多截图见 [`docs/screenshots/`](docs/screenshots/)（含更多玩法、手机横屏等）；端到端测试会自动在 `app/screenshots/smoke/` 生成全部 12 个模板与移动端横竖屏截图，WebKit 检查在 `app/screenshots/safari/` 生成 iPhone 视口截图。全部界面与 3D 场景均为本项目程序化生成。
+更多截图见 [`docs/screenshots/`](docs/screenshots/)（含水面、玩法、手机横屏等）；端到端测试会自动在 `app/screenshots/smoke/` 生成全部 12 个模板与移动端横竖屏截图，WebKit 检查在 `app/screenshots/safari/` 生成 iPhone 视口截图，角色检查写入 `app/screenshots/characters/`。界面与场景由本项目原创生成；四位探索者由 [`app/tools/blender/`](app/tools/blender/README.md) 下的 Blender 脚本建模并导出。
 
 ## 部署到 GitHub Pages
 
@@ -141,8 +143,14 @@ git push -u origin main
   - 齿轮工坊（数学）：齿轮塔、座钟、悬浮运算符、木箱与三座学习站点；
   - 回声码头（英语）：灯塔、帆船、彩旗、海鸥、海面波纹与三座学习站点；
   - 万象实验室（科学）：温室、巨型叶、实验台、漂浮分子与三座学习站点。
-- **可操控角色（22 骨骼 / 5,087 三角面）**：以约一百个平滑图元拼装成单一 `SkinnedMesh`，配 22 根骨骼的完整骨架（髋、脊、胸、颈、头、帽、眼睑、肩臂手、背包、双腿脚）。外观包含大草帽与星徽、棕发、大眼与高光、腮红、微笑、青绿领巾、珊瑚色夹克与 V 领、腰带金扣、短裤、长袜、登山靴和带铺盖卷的背包；行走时腿、膝、脚、臂、肘、躯干与头反向摆动，待机时呼吸、环顾并自然眨眼。
-- **卡通渲染**：主城与四个学科场景的材质统一改为共享 4 阶渐变贴图的 `MeshToonMaterial`，配合降低后的半球光/主光/轮廓光形成明快的赛璐璐色块；主角另加反向外壳描边（共享同一骨架的 `SkinnedMesh`），与场景的柔和光色形成清晰轮廓。全部由代码生成，不依赖外部模型或贴图。
+- **四位可切换的 Blender 探索者**：
+  - **小狐狸**（23 骨骼 / 21.8k 三角面）：大狐耳、奶油口鼻、蓬松大尾巴、带耳洞感的软草帽与小背包；
+  - **小探险家**（19 骨骼 / 17.9k 三角面）：软草帽与星徽、青绿领巾、珊瑚夹克、圆肩背包和铺盖卷；
+  - **星芽小岛灵**（22 骨骼 / 17.2k 三角面）：种子形身体、叶耳、头顶星芽与金色水晶、花瓣斗篷、种子荚背包；
+  - **绘本少年**（21 骨骼 / 17.9k 三角面）：塌软帆布帽、青绿长围巾、洗旧短外套、卷边裤与旧帆布包。
+  四套角色都由 `app/tools/blender/` 下的脚本在 Blender 5.3.1 中建模，导出为单蒙皮网格、顶点色、带 `Idle` / `Walk` 两段动画和薄反向外壳描边的 GLB；在游戏内与场景共用同一套 4 阶卡通渐变着色和接触阴影。旧版纯代码拼装的 22 骨探索者保留为 GLB 加载失败时的兜底，不再作为可选形象展示。
+- **角色切换与本地保存**：创建档案时从四套角色中选择；在广场或任一学科场景点右上角「换角色」，选一位新的探索者会立刻原地替换，不改变位置、当前场景、学习进度与关卡解锁。选择写入本机档案，刷新、切换档案或导入旧备份后都会恢复；旧版 `panda` / `rabbit` / `tiger` 头像值会分别迁移到小探险家 / 星芽小岛灵 / 绘本少年。
+- **卡通渲染**：主城与四个学科场景的材质统一使用共享 4 阶渐变贴图的 `MeshToonMaterial`，配合半球光/主光/轮廓光形成明快的赛璐璐色块；探索者 GLB 的顶点色材质转换到同一套卡通材质，并添加细描边与柔和落地面阴影。角色模型、贴图与代码全部由本项目原创生成，不依赖第三方模型或贴图。
 - **水面波纹与岸边生态**：水面叠加一层纯 GLSL 透明着色器——7 组波纹中心各叠加两个频率的扩散环、随潮汐摆动的岸边泡沫带、宽幅波带与圆形波光，另有小船周围的局部涟漪环；岸边有摇曳的香蒲/芦苇丛、绕圈锦鲤、睡莲和会扇翅的蝴蝶。水面与主角、场景使用同一套色调，低画质模式仍可流畅运行。
 - **多种移动方式**：键盘 `WASD` / 方向键；拖拽画面转视角；点击地面自动寻路；点击学科门/站点自动走过去并触发；触屏虚拟摇杆；场景内数字键 `1–3` 自动走向对应站点。
 - **相机**：第三人称跟随，桌面/平板/手机竖屏/手机横屏分别取景；朝向自动看向前方，让学科门和站点保持在可见区域。
@@ -256,17 +264,18 @@ git push -u origin main
 
 | 指标 | 实测 | 设计预算 |
 | --- | --- | --- |
-| 首屏（HTML + 入口 JS/CSS + manifest，gzip） | 约 330.7 KiB | ≤ 4.0 MiB |
-| 全量 gzip 传输 | 约 497.1 KiB | ≤ 24.0 MiB |
-| 资源预缓存（原始字节，10 项） | 约 1.29 MiB | ≤ 32.0 MiB |
-| 单文件最大 | 约 1.06 MiB（含 Three.js 的入口 JS） | ≤ 4.5 MiB |
+| 首屏（HTML + 入口 JS/CSS + manifest，gzip） | 约 359.9 KiB | ≤ 4.0 MiB |
+| 全量 gzip 传输 | 约 2811.6 KiB | ≤ 24.0 MiB |
+| 资源预缓存（原始字节，22 项） | 约 5496.9 KiB | ≤ 32.0 MiB |
+| 角色 GLB（4 套，原始 / gzip） | 2768.4 KiB / 989.7 KiB | 启动时预加载，切换即用 |
+| 单文件最大 | 约 1183.4 KiB（含 Three.js 的入口 JS） | ≤ 4.5 MiB |
 | 视频文件 / `<video>` / `<iframe>` | 0 | 0 |
 | 音频、字体等媒体下载 | 0 | 0（短音效 Web Audio 合成，语音用设备 TTS） |
 | Source map | 0 | 0 |
 
 完整报告见 [`docs/test-reports/size-report.txt`](docs/test-reports/size-report.txt)（运行后同时写入 `app/screenshots/size-report.txt`）。`npm run size` 在任一硬门禁失败时返回非零退出码；CI 会运行该命令。
 
-> 所有美术资产都是运行时程序化生成：Three.js 几何体、Canvas 文字贴图、纯 CSS 纹理与内联 SVG 图标。没有下载模型、图片、音频、字体或第三方 CDN 脚本。唯一运行时依赖 Three.js 被完整打包进入口 JS，因此离线时无需任何外部请求。
+> 场景、界面与大部分美术资产仍由运行时程序化生成：Three.js 几何体、Canvas 文字贴图、纯 CSS 纹理与内联 SVG 图标；四位探索者则由本项目的 Blender 5.3 脚本建模并导出为 GLB（连同预览/头像 PNG 约 4.0 MiB）。没有下载第三方模型、图片、音频、字体或 CDN 脚本。唯一运行时依赖 Three.js 被完整打包进入口 JS，因此离线时无需任何外部请求。
 
 ## 浏览器支持与测试范围
 
@@ -294,9 +303,10 @@ git push -u origin main
 
 见 [测试](#测试)、[`docs/test-reports/e2e-chromium.md`](docs/test-reports/e2e-chromium.md) 与 [`docs/test-reports/webkit-iphone.md`](docs/test-reports/webkit-iphone.md)；运行测试后报告同时写入 `app/screenshots/smoke/` 与 `app/screenshots/safari/`。
 
-- 桌面 Chromium：创建档案、主城移动、**主角 22 骨骼 / 5,087 面 SkinnedMesh、世界与角色卡通材质、水面波纹与 6 类岸边细节存在性**、地图自动前往学科、全部 12 个模板启动/提示/退出、M-02 基础关完整通关（含错误切分→重切→改正）、进阶关解锁与同分母比较、错误比较反馈、中途退出不保存、刷新恢复位置与进度、家长验证、成长手册、导出 + 校验、导入恢复为新档案、切换档案、Service Worker 预缓存、断网刷新、断网进入玩法。
+- 桌面 Chromium：创建档案、主城移动、**默认小狐狸为 Blender 导出的 SkinnedMesh（23 骨 / 21,794 面）、世界与角色卡通材质、水面波纹与 6 类岸边细节存在性**、**四套角色卡与角色即时切换、刷新后角色保留**、地图自动前往学科、全部 12 个模板启动/提示/退出、M-02 基础关完整通关（含错误切分→重切→改正）、进阶关解锁与同分母比较、错误比较反馈、中途退出不保存、刷新恢复位置与进度、家长验证、成长手册、导出 + 校验、导入恢复为新档案、切换档案、Service Worker 预缓存、断网刷新、断网进入玩法。
 - 移动视口（Chromium 触屏模拟）：创建档案、竖屏主城、**区域横幅与教学卡不重叠且引导可恢复**、虚拟摇杆拖动移动、地图四学科、**长弹窗滚动后关闭按钮仍固定可见**、任务板、M-02 切分与取份、横屏游戏与主城布局、无横向溢出检查。
-- WebKit（Safari 引擎，iPhone 390×844 视口）：创建档案、主城、触屏引导、虚拟摇杆、地图、M-02 三关基础关完整通关（含结算三星）、刷新后 IndexedDB 保留、家长验证与成长手册、无控制台异常。
+- 角色专项（Chromium，1440×900 与 390×844）：四套角色预览与头像加载、四个 GLB 均为 Blender 来源且带描边/卡通材质、Idle/Walk 动画在行走时驱动骨骼、四套角色逐一切换并恢复交互、切换不改变位置与场景、刷新后保留选择、手机切换面板无横向溢出，**15 / 15 项通过**。
+- WebKit（Safari 引擎，iPhone 390×844 视口）：创建档案、主城（默认小狐狸 GLB）、触屏引导、虚拟摇杆、地图、M-02 三关基础关完整通关（含结算三星）、刷新后 IndexedDB 保留、家长验证与成长手册、无控制台异常。
 
 ## 项目结构
 
@@ -308,10 +318,14 @@ git push -u origin main
 │  │  ├─ manifest.webmanifest        # PWA 清单（相对 start_url/scope）
 │  │  ├─ sw.js                       # Service Worker 模板（构建时注入版本与预缓存表）
 │  │  ├─ icons/                      # 192/512/maskable/Apple Touch 图标与 logo.svg
+│  │  ├─ characters/                 # 四位探索者的全身预览与 HUD/档案头像 PNG
+│  │  ├─ models/characters/          # 四位探索者的 GLB（单蒙皮、顶点色、Idle/Walk）
 │  │  └─ .nojekyll                   # GitHub Pages 原样发布
 │  ├─ scripts/
 │  │  ├─ build-sw.mjs                # 扫描 dist 生成版本化 sw.js 与 build-info.json
 │  │  ├─ size-report.mjs             # 体积/媒体/相对路径/预缓存门禁
+│  │  ├─ character-check.mjs         # 角色 GLB、切换、刷新与移动端专项检查
+│  │  ├─ safari-check.mjs            # WebKit / iPhone 视口检查
 │  │  └─ smoke.mjs                   # 端到端自动化（见“测试”）
 │  ├─ src/
 │  │  ├─ app.ts                      # 应用控制器：启动、档案、场景切换、弹窗、结算、家长中心
@@ -327,7 +341,8 @@ git push -u origin main
 │  │  ├─ world/
 │  │  │  ├─ world.ts                 # 主城/四学科场景、角色、相机、输入与寻路
 │  │  │  ├─ art.ts                   # 程序化卡通建筑/植被/水面波纹/芦苇/锦鲤/小船/蝴蝶
-│  │  │  └─ character.ts             # 22 骨骼、5,087 面的 SkinnedMesh 探索者与程序化骨骼动画
+│  │  │  ├─ characterModel.ts        # GLB 预加载、SkeletonUtils 实例化、卡通材质/描边、动画混合
+│  │  │  └─ character.ts             # 旧版程序化探索者（GLB 加载失败时的兜底）与 Explorer 接口
 │  │  ├─ games/
 │  │  │  ├─ kit.ts / host.ts         # 游戏基类、卡通渐变/材质工具、HUD、证据与提示契约
 │  │  │  ├─ GAME_DEV_GUIDE.md        # 玩法模块开发约定
@@ -338,11 +353,14 @@ git push -u origin main
 │  │  │  ├─ science.ts               # S-01 / S-02 / S-03
 │  │  │  └─ index.ts                 # 注册表与关卡查询
 │  │  └─ ui/icons.ts                 # 内联 SVG 图标与品牌标志
+│  ├─ tools/blender/                 # Blender 5.3 建模脚本、源 .blend、渲染与重建说明
 │  ├─ screenshots/
 │  │  ├─ size-report.txt             # 最近一次体积报告
-│  │  └─ smoke/                      # 冒烟截图、报告与备份样本（运行时生成）
-│  ├─ package.json / package-lock.json / tsconfig.json / vite.config.ts
-│  └─ scripts/smoke.mjs
+│  │  ├─ smoke/                      # 冒烟截图、报告与备份样本（运行时生成）
+│  │  ├─ safari/                     # WebKit 检查截图与报告（运行时生成）
+│  │  └─ characters/                 # 角色检查截图（运行时生成）
+│  └─ package.json / package-lock.json / tsconfig.json / vite.config.ts
+├─ docs/prompts/                      # 场景/角色提示词与角色四方案
 ├─ docs/screenshots/                 # README 引用的精选截图
 ├─ docs/test-reports/                # Chromium / WebKit 测试报告与体积报告（已提交）
 ├─ design/                           # 设计文档源文件（Markdown、生成脚本、图表）
@@ -385,6 +403,18 @@ npm run test:e2e
 
 > 无头软件渲染（SwiftShader）下帧率较低，自动寻路等按游戏时间推进的步骤会明显慢于真机；脚本已给这些步骤留出较长等待。
 
+### 角色与切换专项检查
+
+```bash
+cd app
+npm run build
+npm run test:characters
+```
+
+`scripts/character-check.mjs` 会校验创建页四张角色预览、四个 Blender GLB 的加载与材质/描边、Walk 动画是否真的在驱动骨骼、逐一切换四位探索者、切换后的位置/输入/场景保持、刷新后的角色保留，以及 390×844 手机布局；截图与输出写入 `app/screenshots/characters/`。它也检查文件名、骨数与三角面统计，后续增删角色时可以作为回归入口。
+
+角色资产的重建方式、骨架约定和 `.blend` 源文件见 [`app/tools/blender/README.md`](app/tools/blender/README.md)。
+
 ### 体积与策略门禁
 
 ```bash
@@ -412,16 +442,17 @@ npm run test:safari
 
 | 验证 | 命令 / 引擎 | 结果 |
 | --- | --- | --- |
-| 体积与资源策略 | `npm run size`（最终构建） | **10 / 10 项通过**：首屏 gzip 330.7 KiB、全量 gzip 497.1 KiB、预缓存原始字节 1326.0 KiB（SW 预缓存 10 项）、单文件最大 1083.1 KiB；无视频/音频/字体下载、无 source map、无 `<video>/<iframe>`、资源全为相对路径、SW 版本与预缓存已注入 |
-| Chromium 端到端 | `npm run test:e2e`（Chromium 131.0.6778.33，模拟 GitHub Pages 子路径 `/xingya-test/`） | **131 / 131 项通过**，用时 216 秒：桌面 1366×768 全流程（含主角骨骼/三角面、卡通材质、水面与岸边细节断言、全部 12 模板启动/提示/退出、M-02 基础关含错误重切、进阶关解锁与比较、刷新恢复、家长验证、成长手册、导出/导入、档案切换、SW 预缓存、断网刷新与断网进玩法）+ 移动 390×844（区域横幅与教学卡不重叠、摇杆、地图、滚动后关闭按钮固定、任务板、M-02 切分取份）+ 横屏 844×390；无 console.error / 未捕获异常 |
-| WebKit / Safari 引擎 | `npm run test:safari`（WebKit 18.2，iPhone 390×844 触屏 + iPhone UA） | **16 / 16 项通过**：创建档案、WebGL 主城、触摸引导、摇杆移动、地图、M-02 基础关完整通关（三星结算）、IndexedDB 刷新保留、家长中心/成长手册；无 console 错误 |
+| 角色与切换专项 | `npm run test:characters`（Chromium，1440×900 + 390×844） | **15 / 15 项通过**：四张角色预览、四个 Blender GLB、Walk 骨骼动画、四人逐一切换、刷新保留、手机面板无溢出；四套模型统计：小狐狸 23 骨 / 21,794 面、小探险家 19 骨 / 17,932 面、星芽小岛灵 22 骨 / 17,238 面、绘本少年 21 骨 / 17,880 面 |
+| 体积与资源策略 | `npm run size`（最终构建） | **10 / 10 项通过**：首屏 gzip 359.9 KiB、全量 gzip 2811.6 KiB、预缓存原始字节 5496.9 KiB（SW 预缓存 22 项）、单文件最大 1183.4 KiB；角色 GLB 原始 2768.4 KiB / gzip 989.7 KiB；无视频/音频/字体下载、无 source map、无 `<video>/<iframe>`、资源全为相对路径、SW 版本与预缓存已注入 |
+| Chromium 端到端 | `npm run test:e2e`（Chromium 131.0.6778.33，模拟 GitHub Pages 子路径 `/xingya-test/`） | **134 / 134 项通过**，用时 233 秒：桌面 1366×768 全流程（含 Blender 主角骨骼/三角面与卡通材质、角色切换与刷新保留、水面与岸边细节断言、全部 12 模板启动/提示/退出、M-02 基础关含错误重切、进阶关解锁与比较、刷新恢复、家长验证、成长手册、导出/导入、档案切换、SW 预缓存、断网刷新与断网进玩法）+ 移动 390×844（区域横幅与教学卡不重叠、摇杆、地图、滚动后关闭按钮固定、任务板、M-02 切分取份）+ 横屏 844×390；无 console.error / 未捕获异常 |
+| WebKit / Safari 引擎 | `npm run test:safari`（WebKit 18.2，iPhone 390×844 触屏 + iPhone UA） | **16 / 16 项通过**：创建档案、WebGL 主城（默认小狐狸 GLB）、触摸引导、摇杆移动、地图、M-02 基础关完整通关（三星结算）、IndexedDB 刷新保留、家长中心/成长手册；无 console 错误 |
 | 12 模板巡查 | 开发期巡查 + `npm run test:e2e` 自动覆盖 | 12/12 模板进入第 1 关、DOM 面板渲染、L1 提示显示、退出二次确认均正常，无控制台错误；自动化截图见 `app/screenshots/smoke/` |
 | M-02 三关完整流程 | 开发期额外自动化（基础 / 进阶 / 挑战各 3 轮） | 9 轮全部通过（含错误→改正路径）；解锁链 `m1 → m2 → m3`；掌握度 35% → 86%，练习次数 3、独立证据 6，等级到达“熟练”；错误标签 `切分不等`、`比较方向错误`、`运算错误` 均正确写入尝试记录 |
 | 界面问题专项回归 | 真实 Chromium 定向复现与修复后复测（含独立界面审计） | 确认并修复 9 类界面/可访问性问题：教学卡与区域横幅重叠、Toast 遮挡引导、长弹窗关闭按钮滚走、结算短屏主操作隐藏、桌面/手机提示重叠、弹窗焦点穿透、游戏面板无滚动提示、触控目标偏小、320×568@130% 横向溢出；逐项测量与截图见 [界面问题发现与修复记录](docs/test-reports/ui-fixes.md) |
 
 完整逐项清单与截图索引：
 
-- [Chromium E2E 报告（131 项）](docs/test-reports/e2e-chromium.md) · [原始 JSON](docs/test-reports/e2e-chromium.json)
+- [Chromium E2E 报告（134 项）](docs/test-reports/e2e-chromium.md) · [原始 JSON](docs/test-reports/e2e-chromium.json)
 - [WebKit / Safari 引擎 iPhone 视口报告（16 项）](docs/test-reports/webkit-iphone.md)
 - [体积与资源策略报告](docs/test-reports/size-report.txt)
 - [界面问题发现与修复记录](docs/test-reports/ui-fixes.md)
@@ -435,6 +466,7 @@ npm run test:safari
 - **没有独立复习任务入口**：复习日期与待复习统计已实现；把到期目标自动组成复习会话（`review=true`，不发主线星）留待下一迭代。
 - **统计聚合与自动归档未启用**：`dailyStats`、`sessions` 与 90 天裁剪是设计预留；成长手册的最近练习直接读取 `attempts`。
 - **星芽树为场景地标**：不随掌握度改变外观；等级与进度在成长手册中呈现。
+- **Blender 探索者的边界**：四角色共用基础骨架和两段烘焙动画（Idle / Walk），暂无独立布料模拟、表情切换或眨眼；每个部件按单骨 1.0 权重绑定，极端动作角度下关节靠袖口 / 裤脚重叠遮盖。新增四套 GLB、预览与头像使资源预缓存从约 1.3 MiB 增至约 5.5 MiB，仍远低于 32 MiB 预算。
 - **语音依赖设备**：`speechSynthesis` 的英文音色与可用性取决于浏览器/系统；没有语音时游戏自动显示文字回退，不影响完成。音效为合成音，没有背景音乐。
 - **家长验证是防误入而非安全机制**。
 - **iOS 真机、Android 真机与 Firefox 未在本次自动化中实测**；布局已按 iOS 安全区、触屏与 WebKit 兼容实践编写，但发布前应完成上文真机清单。
@@ -456,7 +488,7 @@ npm run test:safari
 ## 第三方与内容声明
 
 - 运行时依赖 [Three.js](https://threejs.org/)（MIT License），其余为原创代码与浏览器原生 API。
-- 场景、角色、道具、图标、插画与界面全部由本项目程序化生成或手写 CSS/SVG，未使用第三方图片或 3D 模型。
+- 场景、道具、图标、插画与界面由本项目程序化生成或手写 CSS/SVG；四位探索者由本项目的 Blender 5.3 脚本建模并导出（源脚本与 `.blend` 在 `app/tools/blender/`），全部为原创，未使用第三方图片或 3D 模型。
 - 古诗文使用公版文本；字词、成语、英语词汇与科学题目为原创教学示例。
 - 音效由 Web Audio 振荡器实时合成；语音由浏览器/操作系统自带语音服务提供，不随项目分发音频文件。
 

@@ -14,6 +14,11 @@ import {
   TEMPLATES_BY_ID,
   TEMPLATES_BY_SUBJECT,
   ZONE_META,
+  avatarById,
+  avatarFaceUrl,
+  avatarPortraitUrl,
+  normalizeAvatarId,
+  type AvatarDef,
 } from "./core/content";
 import { applyEvidenceToProgress, buildAttempt, evidenceSummary, isReviewDue } from "./core/learning";
 import { Stage } from "./core/stage";
@@ -39,9 +44,10 @@ import { GAME_MODULES, getMissions } from "./games";
 import type { GameModule } from "./games/kit";
 import { GameHost, type GameHostResult } from "./games/host";
 import { brandMark, icon } from "./ui/icons";
+import { preloadCharacterAssets } from "./world/characterModel";
 import { WorldEngine, type WorldNearby } from "./world/world";
 
-type ModalType = "map" | "mission" | "parentGate" | "parent" | "result" | "exit" | "saveError";
+type ModalType = "map" | "mission" | "parentGate" | "parent" | "result" | "exit" | "saveError" | "character";
 
 interface ModalInfo {
   type: ModalType;
@@ -123,6 +129,8 @@ export class App {
         onStateDirty: () => this.scheduleWorldSave(),
       });
       this.setBootStatus("正在铺好通往学科的小路…");
+      this.setBootStatus("正在请出小岛上的伙伴…");
+      await preloadCharacterAssets();
       const profiles = await this.db.listProfiles();
       let active: Profile | undefined;
       if (profiles.length) active = await this.db.getActiveProfile();
@@ -188,6 +196,7 @@ export class App {
   private bindStaticUI(): void {
     $("#btn-map").addEventListener("click", () => this.openMapModal());
     $("#btn-parent").addEventListener("click", () => this.openParentGate());
+    $("#btn-character").addEventListener("click", () => this.openCharacterModal());
     $("#btn-sound").addEventListener("click", () => void this.toggleSound());
     $("#prompt-btn").addEventListener("click", () => this.world?.interact());
     $("#tutorial-close").addEventListener("click", () => this.dismissTutorial());
@@ -308,7 +317,7 @@ export class App {
   private onboardingHTML(mode: "first" | "add"): string {
     const avatars = AVATARS.map(
       (a, i) =>
-        `<label class="avatar-option"><input type="radio" name="avatar" value="${a.id}" ${i === 0 ? "checked" : ""}><span class="avatar-option-inner" style="--avatar-color:${a.color}"><span class="avatar-emoji">${a.emoji}</span><span>${a.label}</span></span></label>`,
+        `<label class="avatar-option" title="${escapeHtml(a.tagline)}"><input type="radio" name="avatar" value="${a.id}" ${i === 0 ? "checked" : ""}><span class="avatar-option-inner" style="--avatar-color:${a.color};--avatar-soft:${a.soft}"><span class="avatar-portrait"><img src="${avatarPortraitUrl(a)}" alt="" loading="eager" decoding="async"></span><span class="avatar-option-name">${escapeHtml(a.label)}</span></span></label>`,
     ).join("");
     const bands = (Object.keys(BAND_LABELS) as Band[])
       .map(
@@ -338,6 +347,7 @@ export class App {
           <input id="profile-name" name="name" class="text-input" type="text" maxlength="12" autocomplete="off" placeholder="可以留空，叫“${FALLBACK_NAME}”">
           <div class="field-label">选择你的探索者形象</div>
           <div class="avatar-grid">${avatars}</div>
+          <p class="avatar-note">每位探索者都有独立的 3D 模型；进岛后点右上角“换角色”可以随时切换。</p>
           <div class="field-label">你现在读几年级？</div>
           <div class="band-grid">${bands}</div>
           <label class="consent-line"><input type="checkbox" id="onboard-consent"><span>我知道：学习进度只保存在这台设备的浏览器里，清除站点数据或更换设备后不会自动恢复，家长可以在“成长手册”里导出备份。</span></label>
@@ -364,7 +374,7 @@ export class App {
         this.audio.sfx("retry");
         return;
       }
-      const avatar = (root.querySelector<HTMLInputElement>('input[name="avatar"]:checked')?.value ?? "fox") as Profile["avatar"];
+      const avatar = normalizeAvatarId(root.querySelector<HTMLInputElement>('input[name="avatar"]:checked')?.value ?? "fox");
       const band = (root.querySelector<HTMLInputElement>('input[name="band"]:checked')?.value ?? "3-4") as Band;
       const name = (nameInput?.value ?? "").trim().slice(0, 12) || FALLBACK_NAME;
       void this.createProfile({ name, avatar, band, mode: this.onboardingMode });
@@ -532,10 +542,12 @@ export class App {
   private updateWorldHUD(): void {
     const profile = this.profile;
     if (!profile) return;
-    const avatar = AVATARS.find((a) => a.id === profile.avatar) ?? AVATARS[0];
+    const avatar = avatarById(profile.avatar);
     const avatarEl = $("#hud-avatar");
-    avatarEl.textContent = avatar.emoji;
-    avatarEl.style.background = `linear-gradient(145deg, ${avatar.color}, ${avatar.color}cc)`;
+    avatarEl.innerHTML = `<img class="avatar-img" src="${avatarFaceUrl(avatar)}" alt="">`;
+    avatarEl.style.background = `linear-gradient(145deg, ${avatar.soft}, ${avatar.color}66)`;
+    avatarEl.title = avatar.label;
+    $("#profile-chip").setAttribute("data-character", avatar.id);
     $("#hud-name").textContent = profile.name;
     $("#hud-band").textContent = `${BAND_LABELS[profile.band]} · 本地档案`;
     const zone = this.world.currentZone;
@@ -559,6 +571,11 @@ export class App {
     btn.setAttribute("aria-label", on ? "关闭声音" : "打开声音");
     btn.setAttribute("aria-pressed", String(on));
     btn.classList.toggle("is-off", !on);
+  }
+
+  /** Circular face thumbnail for profile lists and the handbook. */
+  private avatarFaceMarkup(avatar: AvatarDef, extraClass = ""): string {
+    return `<span class="avatar ${extraClass}" style="background:linear-gradient(145deg, ${avatar.soft}, ${avatar.color}66)"><img class="avatar-img" src="${avatarFaceUrl(avatar)}" alt=""></span>`;
   }
 
   private tutorialCopy(): { title: string; text: string } {
@@ -966,6 +983,73 @@ export class App {
 
   private closeButton(label = "关闭"): string {
     return `<button class="modal-close" type="button" aria-label="${label}" data-close-modal>${icon("close", 20)}</button>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Character switcher
+  // -------------------------------------------------------------------------
+
+  private openCharacterModal(): void {
+    if (!this.profile || this.mode !== "world") return;
+    const current = avatarById(this.profile.avatar);
+    const cards = AVATARS.map((a) => {
+      const active = a.id === current.id;
+      return `<button class="character-card${active ? " is-current" : ""}" type="button" data-character="${a.id}"${active ? ' aria-current="true" data-autofocus' : ""} style="--char-color:${a.color};--char-soft:${a.soft}">
+        <span class="character-card-art">
+          <img src="${avatarPortraitUrl(a)}" alt="" loading="eager" decoding="async">
+          <span class="character-card-trait">${escapeHtml(a.trait)}</span>
+          ${active ? `<span class="character-card-current">${icon("check", 13)} 当前</span>` : ""}
+        </span>
+        <span class="character-card-copy">
+          <strong>${escapeHtml(a.label)}</strong>
+          <small>${escapeHtml(a.tagline)}</small>
+        </span>
+        <span class="character-card-cta">${active ? "正在使用" : `换上这位 ${icon("arrow", 14)}`}</span>
+      </button>`;
+    }).join("");
+    const html = `
+      ${this.modalBackdrop()}
+      <div class="modal-card character-modal" role="dialog" aria-modal="true" aria-label="切换探索者角色">
+        ${this.closeButton()}
+        <div class="modal-kicker">${icon("user", 16)} 探索者 · 换角色</div>
+        <h2 class="modal-title">今天想和哪位伙伴一起出发？</h2>
+        <p class="modal-lead">当前是「${escapeHtml(current.label)}」。选一位新的探索者，会立刻在当前场景出现；选择会保存在本机档案里。</p>
+        <div class="character-grid">${cards}</div>
+        <p class="character-foot">${icon("info", 14)} 四套角色共享动作、位置、学习进度与关卡解锁；切换角色不会改变任何学习记录。</p>
+      </div>`;
+    const root = this.openModal(html, { type: "character" }, { className: "modal-character" });
+    root.querySelectorAll<HTMLButtonElement>("[data-character]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextId = normalizeAvatarId(btn.dataset.character);
+        if (nextId === this.profile?.avatar) this.closeModal();
+        else void this.switchCharacter(nextId);
+      });
+    });
+  }
+
+  private async switchCharacter(id: Profile["avatar"]): Promise<void> {
+    if (!this.profile) return;
+    const current = this.profile;
+    if (current.avatar === id) {
+      this.closeModal();
+      return;
+    }
+    const next = avatarById(id);
+    const updated: Profile = { ...current, avatar: next.id, lastActiveAt: new Date().toISOString() };
+    try {
+      await this.db.putProfile(updated);
+    } catch (err) {
+      console.error(err);
+      this.toast("角色切换没有保存成功，请再试一次。", "error");
+      return;
+    }
+    this.profile = updated;
+    this.world.setProfile(updated);
+    this.world.refreshCharacter();
+    this.closeModal();
+    this.updateWorldHUD();
+    this.audio.sfx("pop");
+    this.toast(`换上「${next.label}」啦，继续出发吧！`, "success");
   }
 
   // -------------------------------------------------------------------------
@@ -1489,6 +1573,7 @@ export class App {
     if (!this.profile) return;
     await this.refreshLearningData();
     const profile = this.profile;
+    const currentAvatar = avatarById(profile.avatar);
     const profiles = await this.db.listProfiles();
     const totalMinutes = this.attempts.reduce((sum, a) => sum + a.durationMs, 0);
     const completedMissions = this.missionProgressList.length;
@@ -1532,9 +1617,9 @@ export class App {
       : `<p class="empty-note">完成第一关后，这里会出现最近的学习记录。</p>`;
     const profileRows = profiles
       .map((p) => {
-        const av = AVATARS.find((a) => a.id === p.avatar) ?? AVATARS[0];
+        const av = avatarById(p.avatar);
         return `<div class="profile-row ${p.id === profile.id ? "is-current" : ""}">
-          <span class="avatar small" style="background:${av.color}">${av.emoji}</span>
+          ${this.avatarFaceMarkup(av, "small")}
           <div><strong>${escapeHtml(p.name)}</strong><small>${BAND_LABELS[p.band]} · ${p.id === profile.id ? "当前档案" : "本地档案"}</small></div>
           ${p.id === profile.id ? `<span class="current-pill">使用中</span>` : `<button class="btn small ghost" type="button" data-switch-profile="${p.id}">切换</button>`}
         </div>`;
@@ -1548,7 +1633,7 @@ export class App {
         <div class="modal-kicker">${icon("book", 16)} 家长中心 · 成长手册</div>
         <div class="handbook-head">
           <div><h2 class="modal-title">${escapeHtml(profile.name)}的星芽成长册</h2><p class="modal-lead">记录只保存在这台设备。这里不排名、不比较，只看看今天又弄懂了什么。</p></div>
-          <div class="handbook-avatar"><span class="avatar large" style="background:${(AVATARS.find((a) => a.id === profile.avatar) ?? AVATARS[0]).color}">${(AVATARS.find((a) => a.id === profile.avatar) ?? AVATARS[0]).emoji}</span><span>${BAND_LABELS[profile.band]}</span></div>
+          <div class="handbook-avatar">${this.avatarFaceMarkup(currentAvatar, "large")}<span>${BAND_LABELS[profile.band]}</span></div>
         </div>
         <div class="stat-grid">
           <div class="stat-card"><span class="stat-icon coral">${icon("sparkle", 20)}</span><strong>${mastered}<small> / ${TEMPLATES.length}</small></strong><span>已掌握学习目标</span></div>

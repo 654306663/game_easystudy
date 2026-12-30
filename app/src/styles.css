@@ -4792,3 +4792,315 @@ html[data-reduce-motion="true"] *::after {
     padding: 6px 5px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Blender explorer portraits, onboarding cards and character switcher
+   -------------------------------------------------------------------------- */
+
+.avatar {
+  overflow: hidden;
+}
+
+.avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.avatar-option-inner {
+  gap: 5px;
+  padding: 7px 6px 8px;
+}
+
+.avatar-portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 4.8;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 32%, var(--avatar-soft, #f7eedf), #fffdf8 76%);
+}
+
+.avatar-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: scale(1.1);
+  transform-origin: center bottom;
+  pointer-events: none;
+  user-select: none;
+}
+
+.avatar-option-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.avatar-note {
+  margin: 6px 0 0;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.modal-card.character-modal {
+  width: min(880px, 100%);
+}
+
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.character-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ease-out),
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.character-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--char-color);
+  box-shadow: 0 14px 26px -18px rgba(10, 36, 34, 0.42);
+}
+
+.character-card:focus-visible {
+  outline: 3px solid rgba(79, 151, 196, 0.58);
+  outline-offset: 3px;
+}
+
+.character-card:active {
+  transform: translateY(0) scale(0.992);
+}
+
+.character-card.is-current {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #fffdf5, #fff5df);
+  box-shadow: 0 0 0 3px rgba(232, 176, 74, 0.2);
+  cursor: default;
+}
+
+.character-card.is-current:hover {
+  transform: none;
+  box-shadow: 0 0 0 3px rgba(232, 176, 74, 0.2);
+}
+
+.character-card-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 4.55;
+  overflow: hidden;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 50% 36%, var(--char-soft) 0%, rgba(255, 253, 248, 0) 68%),
+    linear-gradient(180deg, #fffdf8, #f7f0e2);
+}
+
+.character-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
+}
+
+.character-card-trait {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  max-width: calc(100% - 14px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.9);
+  color: var(--ink-soft);
+  font-size: 0.6rem;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(10, 36, 34, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.character-card-current {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--pine);
+  color: #fff9ea;
+  font-size: 0.6rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(10, 36, 34, 0.2);
+}
+
+.character-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.character-card-copy strong {
+  font-size: 0.96rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--pine);
+}
+
+.character-card-copy small {
+  min-height: 2.9em;
+  font-size: 0.68rem;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+
+.character-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 2px;
+  color: var(--char-color);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.character-card.is-current .character-card-cta {
+  color: var(--ink-soft);
+}
+
+.character-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.69rem;
+  line-height: 1.55;
+}
+
+.character-foot .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 760px) {
+  .character-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .character-card {
+    gap: 6px;
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .character-card-art {
+    aspect-ratio: 4 / 4.15;
+    border-radius: 14px;
+  }
+
+  .character-card-copy strong {
+    font-size: 0.9rem;
+  }
+
+  .character-card-copy small {
+    min-height: 2.9em;
+    font-size: 0.65rem;
+  }
+
+  .character-card-trait {
+    font-size: 0.55rem;
+    padding: 2px 6px;
+    left: 6px;
+    bottom: 6px;
+  }
+
+  .character-card-current {
+    top: 6px;
+    right: 6px;
+    padding: 2px 6px;
+    font-size: 0.55rem;
+  }
+
+  .character-card-cta {
+    font-size: 0.68rem;
+  }
+
+  .character-foot {
+    margin-top: 10px;
+    font-size: 0.66rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .avatar-option-inner {
+    padding: 6px 4px 7px;
+    gap: 4px;
+  }
+
+  .avatar-portrait {
+    border-radius: 10px;
+  }
+
+  .avatar-option-name {
+    font-size: 0.7rem;
+  }
+
+  .avatar-note {
+    font-size: 0.64rem;
+  }
+
+  .character-card-copy small {
+    font-size: 0.62rem;
+  }
+
+  .character-card-trait {
+    display: none;
+  }
+
+  .character-card-cta {
+    font-size: 0.65rem;
+  }
+}
