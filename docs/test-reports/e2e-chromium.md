@@ -1,9 +1,9 @@
 # 星芽岛 E2E smoke 报告
 
-- 时间：2026-12-30T06:02:16.396Z → 2026-12-30T06:06:04.712Z（228 秒）
+- 时间：2026-12-30T07:20:06.095Z → 2026-12-30T07:23:41.687Z（216 秒）
 - 浏览器：Chromium 131.0.6778.33
-- 测试地址：http://127.0.0.1:59245/xingya-test/（模拟 GitHub Pages 项目子路径）
-- 结果：**126 / 126 通过**
+- 测试地址：http://127.0.0.1:64793/xingya-test/（模拟 GitHub Pages 项目子路径）
+- 结果：**131 / 131 通过**
 
 ## 检查项
 
@@ -13,6 +13,9 @@
 | ✅ PASS | 桌面：WebGL2 画布就绪 |  |
 | ✅ PASS | 创建档案：保存并进入主城 |  |
 | ✅ PASS | 主城：首次出现操作引导 |  |
+| ✅ PASS | 主城：主角为 22 骨骼 SkinnedMesh（约 5000 面） | triangles=5087, bones=22, meshes=explorer-body+explorer-outline |
+| ✅ PASS | 主城：世界与角色采用卡通渲染 | toon materials=129, character toon=true |
+| ✅ PASS | 主城：水面波纹与岸边细节已加入 | {"water-ripples":true,"rowboat":true,"shore-reeds":true,"koi":true,"fireflies":true,"butterfly":true} |
 | ✅ PASS | 主城：四个学科门 |  |
 | ✅ PASS | 主城：W 键移动探索者 | 0.00,4.90 → 0.00,4.08 |
 | ✅ PASS | 学科地图：四张学科卡 |  |
@@ -106,27 +109,29 @@
 | ✅ PASS | 成长手册：四学科报告 |  |
 | ✅ PASS | 成长手册：统计卡与最近练习 |  |
 | ✅ PASS | 成长手册：显示分数披萨目标进度 | 文 语文 · 字林书院  识字 · 古诗 · 成语  不到 1 分钟 · 完成 0 次练习 形旁表意与拼字 汉字积木坊 · 1–2 年级 0% 探索中 古诗顺序与意象 诗词灯阵 · 3–4 年级 0% |
-| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300605.json |
+| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300722.json |
 | ✅ PASS | 导出：带 SHA-256 校验与完整数据 |  |
 | ✅ PASS | 导入：校验通过并恢复为新档案 | 1 → 2 |
-| ✅ PASS | 导入：学习进度随备份恢复 | 学习档案已导出为 JSON 文件。 备份已恢复为新档案“小探索者”。 |
+| ✅ PASS | 导入：学习进度随备份恢复 | 备份已恢复为新档案“小探索者”。 |
 | ✅ PASS | 成长手册：列出两个本地档案 |  |
 | ✅ PASS | 档案切换：回到原档案并关闭弹窗 |  |
 | ✅ PASS | 导出提示：记录最近导出时间 | lastExportAt |
 | ✅ PASS | Service Worker：已激活并接管页面 | {"active":"activated","controller":true} |
-| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:59245/xingya-test/ |
-| ✅ PASS | Service Worker：版本化预缓存完整 | 10 项 / xingya-shell-a69eab04e911 |
+| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:64793/xingya-test/ |
+| ✅ PASS | Service Worker：版本化预缓存完整 | 10 项 / xingya-shell-371891735890 |
 | ✅ PASS | 离线：断网刷新仍从缓存启动 | {"online":false,"bootHidden":true} |
 | ✅ PASS | 离线：本机档案与进度可用 | ["m02-m1"] |
 | ✅ PASS | 离线：无网络也能进入 3D 玩法 |  |
 | ✅ PASS | 移动端创建档案页：无横向溢出 | 390/390 |
 | ✅ PASS | 移动端：移动端点按友好的表单 |  |
 | ✅ PASS | 移动端：触发触摸版引导 | 拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门，或 |
+| ✅ PASS | 移动端：区域横幅不遮挡教学卡，消失后引导恢复 | {"ribbonDuring":{"tutorialVisible":false,"ribbonVisible":true,"overlap":0,"tutorialSeen":false},"ribbonAfter":{"tutorial |
 | ✅ PASS | 移动端：显示虚拟摇杆与触摸提示 |  |
 | ✅ PASS | 移动端主城：无横向溢出 | 390/390 |
 | ✅ PASS | 移动端：拖动虚拟摇杆可移动角色 | 0.00,4.90 → 0.00,2.23 |
 | ✅ PASS | 移动端：地图四学科完整列出 |  |
 | ✅ PASS | 移动端学科地图：无横向溢出 | 390/390 |
+| ✅ PASS | 移动端：长弹窗滚动后关闭按钮仍固定可见 | {"scrolled":true,"closeTop":25,"closeBottom":65,"closeRight":365,"cardBottom":834,"vw":390,"vh":844} |
 | ✅ PASS | 移动端：任务板可用 |  |
 | ✅ PASS | 移动端：游戏中底部面板在视口内 |  |
 | ✅ PASS | 移动端：游戏面板无横向溢出 | {"sw":372,"cw":372} |

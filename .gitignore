@@ -6,6 +6,8 @@ app/test-results/
 app/playwright-report/
 app/scripts/_*.mjs
 app/screenshots/probe/
+app/screenshots/rig/
+app/screenshots/ui-audit/
 app/screenshots/smoke/
 app/screenshots/safari/
 build.log

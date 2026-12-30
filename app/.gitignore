@@ -5,5 +5,7 @@ playwright-report/
 .vite/
 .cache/
 screenshots/probe/
+screenshots/rig/
+screenshots/ui-audit/
 screenshots/smoke/
 screenshots/safari/

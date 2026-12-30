@@ -1,9 +1,9 @@
 {
   "title": "星芽岛 E2E smoke report",
-  "startedAt": "2026-12-30T06:02:16.396Z",
-  "finishedAt": "2026-12-30T06:06:04.712Z",
-  "durationSeconds": 228,
-  "baseUrl": "http://127.0.0.1:59245/xingya-test/",
+  "startedAt": "2026-12-30T07:20:06.095Z",
+  "finishedAt": "2026-12-30T07:23:41.687Z",
+  "durationSeconds": 216,
+  "baseUrl": "http://127.0.0.1:64793/xingya-test/",
   "browser": "Chromium 131.0.6778.33",
   "command": "npm run test:e2e",
   "checks": [
@@ -26,6 +26,21 @@
       "name": "主城：首次出现操作引导",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "主城：主角为 22 骨骼 SkinnedMesh（约 5000 面）",
+      "ok": true,
+      "detail": "triangles=5087, bones=22, meshes=explorer-body+explorer-outline"
+    },
+    {
+      "name": "主城：世界与角色采用卡通渲染",
+      "ok": true,
+      "detail": "toon materials=129, character toon=true"
+    },
+    {
+      "name": "主城：水面波纹与岸边细节已加入",
+      "ok": true,
+      "detail": "{\"water-ripples\":true,\"rowboat\":true,\"shore-reeds\":true,\"koi\":true,\"fireflies\":true,\"butterfly\":true}"
     },
     {
       "name": "主城：四个学科门",
@@ -495,7 +510,7 @@
     {
       "name": "导出：文件名与 JSON 格式",
       "ok": true,
-      "detail": "xingya-backup-小探索者-202612300605.json"
+      "detail": "xingya-backup-小探索者-202612300722.json"
     },
     {
       "name": "导出：带 SHA-256 校验与完整数据",
@@ -510,7 +525,7 @@
     {
       "name": "导入：学习进度随备份恢复",
       "ok": true,
-      "detail": "学习档案已导出为 JSON 文件。 备份已恢复为新档案“小探索者”。"
+      "detail": "备份已恢复为新档案“小探索者”。"
     },
     {
       "name": "成长手册：列出两个本地档案",
@@ -535,12 +550,12 @@
     {
       "name": "Service Worker：作用域匹配 GitHub Pages 子路径",
       "ok": true,
-      "detail": "http://127.0.0.1:59245/xingya-test/"
+      "detail": "http://127.0.0.1:64793/xingya-test/"
     },
     {
       "name": "Service Worker：版本化预缓存完整",
       "ok": true,
-      "detail": "10 项 / xingya-shell-a69eab04e911"
+      "detail": "10 项 / xingya-shell-371891735890"
     },
     {
       "name": "离线：断网刷新仍从缓存启动",
@@ -573,6 +588,11 @@
       "detail": "拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门，或"
     },
     {
+      "name": "移动端：区域横幅不遮挡教学卡，消失后引导恢复",
+      "ok": true,
+      "detail": "{\"ribbonDuring\":{\"tutorialVisible\":false,\"ribbonVisible\":true,\"overlap\":0,\"tutorialSeen\":false},\"ribbonAfter\":{\"tutorialVisible\":true,\"tutorialSeen\":false}}"
+    },
+    {
       "name": "移动端：显示虚拟摇杆与触摸提示",
       "ok": true,
       "detail": ""
@@ -596,6 +616,11 @@
       "name": "移动端学科地图：无横向溢出",
       "ok": true,
       "detail": "390/390"
+    },
+    {
+      "name": "移动端：长弹窗滚动后关闭按钮仍固定可见",
+      "ok": true,
+      "detail": "{\"scrolled\":true,\"closeTop\":25,\"closeBottom\":65,\"closeRight\":365,\"cardBottom\":834,\"vw\":390,\"vh\":844}"
     },
     {
       "name": "移动端：任务板可用",
@@ -639,8 +664,8 @@
     }
   ],
   "summary": {
-    "total": 126,
-    "passed": 126,
+    "total": 131,
+    "passed": 131,
     "failed": 0,
     "fatal": null
   },

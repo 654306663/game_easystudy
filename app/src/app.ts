@@ -88,6 +88,7 @@ export class App {
   private onboardingMode: "first" | "add" = "first";
   private modal: ModalInfo | null = null;
   private modalCloseCb: (() => void) | null = null;
+  private modalReturnFocus: HTMLElement | null = null;
   private currentNearby: WorldNearby | null = null;
   private transitioning = false;
   private gameTemplate: TemplateDef | null = null;
@@ -96,11 +97,13 @@ export class App {
   private saveInFlight = false;
   private saveQueued = false;
   private ribbonTimer = 0;
+  private ribbonFadeTimer = 0;
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private bootDone = false;
   private lastTs = 0;
   private elapsed = 0;
   private raf = 0;
+  private gameScrollRaf = 0;
 
   async boot(): Promise<void> {
     this.fillIcons(document);
@@ -190,11 +193,25 @@ export class App {
     $("#tutorial-close").addEventListener("click", () => this.dismissTutorial());
     $("#btn-back-hub").addEventListener("click", () => this.world?.goToHub());
     $("#boot-retry").addEventListener("click", () => location.reload());
+    $("#game-root").addEventListener("scroll", () => this.scheduleGameScrollHint(), { passive: true });
+    $("#game-scroll-hint").addEventListener("click", () => this.scrollGamePanel());
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => this.scheduleGameScrollHint()).observe($("#game-root"), {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        characterData: true,
+      });
+    }
     $("#modal-root").addEventListener("click", (ev) => {
       const target = ev.target as HTMLElement | null;
       if (target?.closest("[data-close-modal]")) this.closeModal();
     });
     window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Tab" && this.modal) {
+        this.trapModalFocus(ev);
+        return;
+      }
       if (ev.key === "Escape") {
         if (this.onboardingMode === "add" && !$("#onboarding").classList.contains("hidden")) {
           this.cancelOnboarding();
@@ -265,6 +282,7 @@ export class App {
     this.stage.resize();
     this.world.resize(this.stage.width, this.stage.height);
     this.host?.resize(this.stage.width, this.stage.height);
+    this.scheduleGameScrollHint();
   }
 
   // -------------------------------------------------------------------------
@@ -539,6 +557,7 @@ export class App {
     const on = this.profile.settings.sound;
     btn.innerHTML = icon(on ? "volume" : "volumeOff", 18);
     btn.setAttribute("aria-label", on ? "关闭声音" : "打开声音");
+    btn.setAttribute("aria-pressed", String(on));
     btn.classList.toggle("is-off", !on);
   }
 
@@ -563,7 +582,10 @@ export class App {
   }
 
   private updateTutorial(): void {
-    const show = this.mode === "world" && this.profile && !this.worldState?.tutorialSeen && !this.modal;
+    // A zone ribbon occupies the same top-centre slot; keep the tutorial in
+    // reserve until the transient ribbon has fully left the screen.
+    const ribbonBusy = !$("#zone-ribbon").classList.contains("hidden");
+    const show = this.mode === "world" && this.profile && !this.worldState?.tutorialSeen && !this.modal && !ribbonBusy;
     const card = $("#tutorial-card");
     card.classList.toggle("hidden", !show);
     if (show) {
@@ -571,6 +593,28 @@ export class App {
       $("#tutorial-title").textContent = copy.title;
       $("#tutorial-text").textContent = copy.text;
     }
+    this.positionToastRoot();
+  }
+
+  /**
+   * Toasts normally sit below the HUD. While a tutorial or zone ribbon is open
+   * they would cover its title, so drop the toast stack just beneath it for
+   * the duration of the hint.
+   */
+  private positionToastRoot(): void {
+    const root = $("#toast-root");
+    if (!root) return;
+    const tutorial = $("#tutorial-card");
+    const ribbon = $("#zone-ribbon");
+    const anchor =
+      !this.modal && tutorial && !tutorial.classList.contains("hidden")
+        ? tutorial
+        : !this.modal && ribbon && !ribbon.classList.contains("hidden")
+          ? ribbon
+          : null;
+    const rect = anchor?.getBoundingClientRect();
+    if (rect && rect.height > 0) root.style.top = `${Math.round(rect.bottom + 10)}px`;
+    else root.style.removeProperty("top");
   }
 
   private hideTutorial(): void {
@@ -606,6 +650,7 @@ export class App {
 
   private showZoneRibbon(zone: SubjectId): void {
     window.clearTimeout(this.ribbonTimer);
+    window.clearTimeout(this.ribbonFadeTimer);
     const meta = SUBJECTS[zone];
     const z = ZONE_META[zone];
     const el = $("#zone-ribbon");
@@ -615,16 +660,22 @@ export class App {
     el.style.setProperty("--ribbon-color", meta.color);
     el.classList.remove("hidden");
     el.classList.add("show");
+    this.updateTutorial();
     this.ribbonTimer = window.setTimeout(() => {
       el.classList.remove("show");
-      window.setTimeout(() => el.classList.add("hidden"), 400);
+      this.ribbonFadeTimer = window.setTimeout(() => {
+        el.classList.add("hidden");
+        this.updateTutorial();
+      }, 400);
     }, 3200);
   }
 
   private hideZoneRibbon(): void {
     window.clearTimeout(this.ribbonTimer);
+    window.clearTimeout(this.ribbonFadeTimer);
     $("#zone-ribbon").classList.add("hidden");
     $("#zone-ribbon").classList.remove("show");
+    this.updateTutorial();
   }
 
   private setSavePill(text: string): void {
@@ -772,28 +823,72 @@ export class App {
 
   private openModal(html: string, info: ModalInfo, opts: { className?: string; onClose?: () => void } = {}): HTMLElement {
     const root = $("#modal-root");
+    if (!this.modal) {
+      const active = document.activeElement;
+      this.modalReturnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
+    }
     this.modal = info;
     this.modalCloseCb = opts.onClose ?? null;
     root.className = `modal-root ${opts.className ?? ""}`;
     root.innerHTML = html;
+    this.wrapModalScroll(root);
     root.classList.remove("hidden");
+    this.setModalBackgroundInert(true);
     this.fillIcons(root);
     if (this.mode === "world") {
       this.world.setInputEnabled(false);
       this.updatePrompt();
     }
     window.requestAnimationFrame(() => {
-      root.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+      const target = root.querySelector<HTMLElement>("[data-autofocus]") ?? this.modalFocusables()[0];
+      target?.focus({ preventScroll: true });
     });
     return root;
   }
 
+  /**
+   * Keep the close button and glow pinned while only the dialog body scrolls.
+   * Without this, long modals (handbook, map, mission board) let the close button
+   * scroll out of sight on phones. Every modal is wrapped centrally here.
+   */
+  private wrapModalScroll(root: HTMLElement): void {
+    root.querySelectorAll<HTMLElement>(".modal-card").forEach((card) => {
+      const pinned = card.querySelector<HTMLElement>(":scope > .modal-close");
+      const glow = card.querySelector<HTMLElement>(":scope > .result-glow");
+      if (card.querySelector(":scope > .modal-scroll")) return;
+      // On the result card the primary actions must stay visible on short
+      // landscape screens; promote them to a fixed footer below the scroller.
+      const isResult = card.classList.contains("result-modal");
+      const scroller = document.createElement("div");
+      scroller.className = "modal-scroll";
+      const footer = isResult ? document.createElement("div") : null;
+      if (footer) footer.className = "modal-footer";
+      for (const node of Array.from(card.childNodes)) {
+        if (node === pinned || node === glow) continue;
+        if (footer && node instanceof HTMLElement && node.matches(".result-actions, .result-saved")) {
+          footer.appendChild(node);
+          continue;
+        }
+        scroller.appendChild(node);
+      }
+      card.appendChild(scroller);
+      if (footer && footer.childNodes.length) card.appendChild(footer);
+    });
+  }
+
   private hideModalSilent(): void {
     const root = $("#modal-root");
+    const wasOpen = Boolean(this.modal) || !root.classList.contains("hidden");
     root.classList.add("hidden");
     root.innerHTML = "";
     this.modal = null;
     this.modalCloseCb = null;
+    this.setModalBackgroundInert(false);
+    if (wasOpen) {
+      const returnTo = this.modalReturnFocus;
+      this.modalReturnFocus = null;
+      this.focusAfterModal(returnTo);
+    }
   }
 
   private closeModal(): void {
@@ -804,11 +899,65 @@ export class App {
     const root = $("#modal-root");
     root.classList.add("hidden");
     root.innerHTML = "";
+    this.setModalBackgroundInert(false);
     if (this.mode === "world") {
       this.world.setInputEnabled(true);
       this.updatePrompt();
     }
+    const returnTo = this.modalReturnFocus;
+    this.modalReturnFocus = null;
     callback?.();
+    this.focusAfterModal(returnTo);
+  }
+
+  /** Make the HUD / game layer inert while a modal is open. */
+  private setModalBackgroundInert(on: boolean): void {
+    for (const sel of ["#world-ui", "#game-ui"]) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el) continue;
+      el.toggleAttribute("inert", on);
+      if (on) el.setAttribute("aria-hidden", "true");
+      else el.removeAttribute("aria-hidden");
+    }
+  }
+
+  private modalFocusables(): HTMLElement[] {
+    const root = $("#modal-root");
+    return Array.from(
+      root.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.getClientRects().length > 0 && !el.closest(".hidden") && getComputedStyle(el).visibility !== "hidden");
+  }
+
+  /** Keep Tab / Shift+Tab cycling inside the open dialog. */
+  private trapModalFocus(ev: KeyboardEvent): void {
+    const items = this.modalFocusables();
+    if (!items.length) {
+      ev.preventDefault();
+      return;
+    }
+    const active = document.activeElement as HTMLElement | null;
+    const index = active ? items.indexOf(active) : -1;
+    if (ev.shiftKey) {
+      if (index <= 0) {
+        ev.preventDefault();
+        items[items.length - 1]!.focus({ preventScroll: true });
+      }
+    } else if (index === -1 || index === items.length - 1) {
+      ev.preventDefault();
+      items[0]!.focus({ preventScroll: true });
+    }
+  }
+
+  /** Return focus to the trigger, or to a stable control if it disappeared. */
+  private focusAfterModal(target: HTMLElement | null): void {
+    if (target && target.isConnected && target.getClientRects().length > 0 && !target.closest("[inert]")) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    const fallback = this.mode === "world" ? $("#btn-map") : this.mode === "game" ? $("#game-exit") : null;
+    if (fallback && fallback.getClientRects().length > 0) fallback.focus({ preventScroll: true });
   }
 
   private modalBackdrop(): string {
@@ -1007,11 +1156,49 @@ export class App {
         onExit: () => this.requestExitGame(),
       });
       this.host.start();
+      this.scheduleGameScrollHint();
     } catch (err) {
       console.error("game start failed", err);
       this.toast("这个玩法没有顺利打开，返回小岛再试一次吧。", "error");
       this.leaveGameToWorld();
     }
+  }
+
+  /** Coalesce DOM mutations / scroll events into one hint-layout pass. */
+  private scheduleGameScrollHint(): void {
+    if (this.gameScrollRaf) return;
+    this.gameScrollRaf = window.requestAnimationFrame(() => {
+      this.gameScrollRaf = 0;
+      this.updateGameScrollHint();
+    });
+  }
+
+  /**
+   * Show a tappable "scroll for more" pill over the lower edge of the
+   * mini-game panel whenever its content is taller than the visible panel.
+   */
+  private updateGameScrollHint(): void {
+    const root = $("#game-root");
+    const hint = $("#game-scroll-hint");
+    if (!root || !hint) return;
+    const inGame = this.mode === "game" && !$("#game-ui").classList.contains("hidden");
+    const canScroll = inGame && root.scrollHeight > root.clientHeight + 6;
+    const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 6;
+    const show = canScroll && !atEnd;
+    hint.classList.toggle("hidden", !show);
+    if (!show) return;
+    const rect = root.getBoundingClientRect();
+    // Park the pill on the panel's lower edge so it never covers the 3D clues
+    // floating above the panel.
+    hint.style.top = `${Math.max(56, Math.round(rect.bottom - 52))}px`;
+  }
+
+  private scrollGamePanel(): void {
+    const root = $("#game-root");
+    if (!root) return;
+    // A direct page jump is easier to follow for young children (and reliable
+    // when reduced motion is on): one tap always reveals the next block.
+    root.scrollBy({ top: Math.max(88, root.clientHeight * 0.72), behavior: "auto" });
   }
 
   private requestExitGame(): void {
@@ -1046,6 +1233,7 @@ export class App {
     this.mode = "world";
     this.app().dataset.mode = "world";
     $("#game-ui").classList.add("hidden");
+    $("#game-scroll-hint").classList.add("hidden");
     this.updateWorldHUD();
     this.updatePrompt();
     this.world.setInputEnabled(true);
@@ -1582,6 +1770,7 @@ export class App {
 
   private toast(message: string, tone: "info" | "success" | "error" = "info"): void {
     const root = $("#toast-root");
+    this.positionToastRoot();
     const el = document.createElement("div");
     el.className = `toast ${tone}`;
     el.innerHTML = `${icon(tone === "error" ? "warn" : tone === "success" ? "check" : "info", 17)}<span>${escapeHtml(message)}</span>`;

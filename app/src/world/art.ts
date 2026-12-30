@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { addClouds, addSoftShadow, makeLabel, makeLabelTexture } from "../games/kit";
+import { addClouds, addSoftShadow, makeLabel, makeLabelTexture, toonGradientMap } from "../games/kit";
 import type { AvatarId, SubjectId } from "../core/types";
 
 export type Animator = (t: number, dt: number) => void;
@@ -93,21 +93,23 @@ export const THEMES: Record<"hub" | SubjectId, Theme> = {
 };
 
 export class MatBank {
-  private map = new Map<string, THREE.MeshStandardMaterial>();
+  private map = new Map<string, THREE.MeshToonMaterial>();
   private basicMap = new Map<string, THREE.MeshBasicMaterial>();
+  /** Shared 4-step cel-shading ramp for every toon material in this scene. */
+  readonly gradient = toonGradientMap();
 
   std(
     color: string,
     opts: { roughness?: number; metalness?: number; emissive?: string; emissiveIntensity?: number; transparent?: boolean; opacity?: number; side?: THREE.Side } = {},
-  ): THREE.MeshStandardMaterial {
-    const key = `${color}|${opts.roughness ?? 0.82}|${opts.metalness ?? 0}|${opts.emissive ?? ""}|${opts.emissiveIntensity ?? 0}|${opts.transparent ?? false}|${opts.opacity ?? 1}|${opts.side ?? 0}`;
+  ): THREE.MeshToonMaterial {
+    // The world is cel-shaded: roughness / metalness are accepted for
+    // compatibility with existing callers but intentionally folded away.
+    const key = `${color}|${opts.emissive ?? ""}|${opts.emissiveIntensity ?? 0}|${opts.transparent ?? false}|${opts.opacity ?? 1}|${opts.side ?? 0}`;
     let m = this.map.get(key);
     if (!m) {
-      m = new THREE.MeshStandardMaterial({
+      m = new THREE.MeshToonMaterial({
         color,
-        roughness: opts.roughness ?? 0.82,
-        metalness: opts.metalness ?? 0,
-        flatShading: true,
+        gradientMap: this.gradient,
         emissive: opts.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
         emissiveIntensity: opts.emissiveIntensity ?? 0,
         transparent: opts.transparent ?? false,
@@ -702,15 +704,27 @@ export function addDistantIslets(scene: THREE.Scene, mats: MatBank, theme: Theme
   }
 }
 
-export function addFireflies(scene: THREE.Scene, center: [number, number], radius: number, count = 36, color = "#FFE5A1"): void {
+export function addFireflies(
+  scene: THREE.Scene,
+  center: [number, number],
+  radius: number,
+  count = 36,
+  color = "#FFE5A1",
+  animators?: Animator[],
+): void {
   const positions = new Float32Array(count * 3);
   const seeds: { a: number; r: number; y: number; speed: number; phase: number }[] = [];
+  let seed = 17 + Math.round(Math.abs(center[0] * 7 + center[1] * 11 + radius * 3));
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
   for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 3.5 + Math.random() * (radius - 3.5);
-    const y = 0.8 + Math.random() * 4.8;
-    const speed = 0.4 + Math.random() * 0.8;
-    const phase = Math.random() * Math.PI * 2;
+    const a = rnd() * Math.PI * 2;
+    const r = 1.2 + rnd() * Math.max(0.6, radius - 1.2);
+    const y = 0.7 + rnd() * 4.6;
+    const speed = 0.18 + rnd() * 0.35;
+    const phase = rnd() * Math.PI * 2;
     seeds.push({ a, r, y, speed, phase });
     positions[i * 3] = center[0] + Math.cos(a) * r;
     positions[i * 3 + 1] = y;
@@ -718,14 +732,38 @@ export function addFireflies(scene: THREE.Scene, center: [number, number], radiu
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color, size: 0.14, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({
+    color,
+    size: 0.24,
+    map: glowTexture(),
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true,
+    alphaTest: 0.01,
+  });
   const points = new THREE.Points(geo, mat);
+  points.name = "fireflies";
   points.frustumCulled = false;
   scene.add(points);
-  // One persistent animator registered by caller via returned callback.
-  void seeds;
-  void center;
-  void radius;
+  if (animators) {
+    animators.push((t) => {
+      const arr = geo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < count; i++) {
+        const s = seeds[i];
+        const a = s.a + t * s.speed * 0.55;
+        arr.setXYZ(
+          i,
+          center[0] + Math.cos(a) * s.r * (0.82 + 0.18 * Math.sin(t * 0.5 + s.phase)),
+          s.y + Math.sin(t * (0.6 + s.speed) + s.phase) * 0.42,
+          center[1] + Math.sin(a) * s.r * (0.82 + 0.18 * Math.sin(t * 0.45 + s.phase)),
+        );
+      }
+      arr.needsUpdate = true;
+      mat.opacity = 0.68 + 0.22 * Math.sin(t * 1.3);
+    });
+  }
 }
 
 export function addGardenCluster(parent: THREE.Object3D, mats: MatBank, x: number, z: number, count: number, seed = 1, palette = ["#F4A28E", "#F5D477", "#F3F0E4", "#E58C9D"]): void {
@@ -739,6 +777,308 @@ export function addGardenCluster(parent: THREE.Object3D, mats: MatBank, x: numbe
     const r = 0.25 + rnd() * 0.85;
     addFlower(parent, mats, x + Math.cos(a) * r, z + Math.sin(a) * r, 0.7 + rnd() * 0.5, palette[Math.floor(rnd() * palette.length)]);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Cartoon water, shoreline life and moving details
+// ---------------------------------------------------------------------------
+
+/**
+ * Animated cel-style water overlay: layered ripple rings around several
+ * centres, a breathing foam line around the shore, drifting wave bands and
+ * twinkling glints. It sits just above the flat toon water discs and is
+ * depth-tested behind the island. Pure GLSL, zero downloaded assets.
+ */
+export function addWaterRipples(scene: THREE.Scene, theme: Theme, animators: Animator[], islandR = 12.9): void {
+  const geo = new THREE.CircleGeometry(62, 96);
+  geo.rotateX(-Math.PI / 2);
+  const uniforms = {
+    uTime: { value: 0 },
+    uAccent: { value: new THREE.Color(mixHex(theme.water, "#B9F2E8", 0.62)) },
+    uFoam: { value: new THREE.Color("#F4FFFB") },
+    uShallow: { value: new THREE.Color(mixHex(theme.water, "#79D4CB", 0.32)) },
+    uIslandR: { value: islandR },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uIslandR;
+      uniform vec3 uAccent;
+      uniform vec3 uFoam;
+      uniform vec3 uShallow;
+      varying vec3 vWorld;
+
+      float rippleRing(vec2 p, vec2 c, float freq, float speed, float phase, float width) {
+        float d = distance(p, c);
+        float w = sin(d * freq - uTime * speed + phase);
+        float ring = smoothstep(1.0 - width, 1.0, w);
+        ring *= 0.55 + 0.45 * sin(d * 0.8 - uTime * 0.55 + phase);
+        float fade = smoothstep(11.0, 2.0, d) * smoothstep(0.0, 1.0, d);
+        return ring * fade;
+      }
+
+      float hash21(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      void main() {
+        vec2 p = vWorld.xz;
+        float d0 = length(p);
+        float outside = smoothstep(uIslandR - 0.7, uIslandR + 1.0, d0);
+        float farFade = 1.0 - smoothstep(34.0, 58.0, d0);
+        vec2 pp = p + vec2(0.0001);
+        float ang = atan(pp.y, pp.x);
+
+        // Shoreline foam: a wavy band that laps against the beach.
+        float band = smoothstep(uIslandR - 0.4, uIslandR + 0.55, d0) * (1.0 - smoothstep(uIslandR + 2.3, uIslandR + 3.8, d0));
+        float shoreWave = sin(d0 * 3.1 - uTime * 1.45 + sin(ang * 6.0 + uTime * 0.35) * 0.75);
+        float shoreFoam = band * smoothstep(0.35, 0.95, shoreWave) * (0.55 + 0.4 * sin(ang * 13.0 + uTime * 0.55));
+        float shoreLine = smoothstep(0.82, 1.0, sin(d0 * 5.4 - uTime * 1.9 + sin(ang * 9.0) * 0.5));
+        shoreLine *= smoothstep(uIslandR + 0.15, uIslandR + 0.8, d0) * (1.0 - smoothstep(uIslandR + 1.2, uIslandR + 2.7, d0));
+
+        // Multiple sets of expanding rings drifting across the bay.
+        float ripples = 0.0;
+        for (int i = 0; i < 7; i++) {
+          float fi = float(i);
+          float a = fi * 2.399 + 0.5;
+          vec2 c = vec2(cos(a), sin(a)) * (16.8 + 4.3 * sin(fi * 1.7));
+          ripples += rippleRing(p, c, 2.15 + fi * 0.17, 1.35 + fi * 0.09, fi * 1.8, 0.17);
+          ripples += rippleRing(p, c, 3.4 + fi * 0.2, 0.9 + fi * 0.05, fi * 2.4 + 1.7, 0.1) * 0.55;
+        }
+
+        // Broad, slow cel-style wave bands.
+        float band1 = sin(p.x * 0.52 + sin(p.y * 0.33 + uTime * 0.35) * 1.6 + uTime * 0.55);
+        float band2 = sin(p.y * 0.64 - p.x * 0.22 - uTime * 0.7 + 1.2);
+        float bands = smoothstep(0.45, 0.92, band1 * 0.6 + band2 * 0.55) * 0.42;
+
+        // Small sparkling sun glints: one soft round highlight per chosen cell
+        // (never a full square cell, which would read as floating paper).
+        vec2 gcell = p * 1.35 + vec2(uTime * 0.06, -uTime * 0.04);
+        vec2 cell = floor(gcell);
+        vec2 gf = fract(gcell) - 0.5;
+        gf -= 0.13 * vec2(sin(hash21(cell + 3.1) * 19.0), cos(hash21(cell + 7.7) * 17.0));
+        float h = hash21(cell);
+        float tw = smoothstep(0.45, 0.98, sin(uTime * 1.7 + h * 41.0) * 0.5 + 0.5);
+        float glint = step(0.82, h) * tw * smoothstep(0.095, 0.0, length(gf));
+
+        float mask = outside * farFade;
+        float foam = clamp(shoreFoam + shoreLine, 0.0, 1.0);
+        float line = clamp(ripples, 0.0, 1.0);
+        vec3 col = mix(uAccent, uFoam, clamp(foam + line * 0.85 + glint, 0.0, 1.0));
+        col = mix(uShallow, col, clamp(foam + line + bands + glint, 0.0, 1.0));
+        float alpha = clamp(foam * 0.88 + line * 0.62 + bands * 0.24 + glint * 0.75, 0.0, 0.94) * mask;
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = "water-ripples";
+  mesh.position.y = -1.218;
+  mesh.renderOrder = 2;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  animators.push((t) => {
+    uniforms.uTime.value = t;
+  });
+}
+
+/** Cartoon cattails and reed blades around the shoreline, swaying in the breeze. */
+export function addShoreReeds(scene: THREE.Scene, mats: MatBank, animators: Animator[], islandR = 12.9): void {
+  const spots: [number, number, number][] = [
+    [islandR + 0.75, -3.4, 1.0],
+    [-islandR - 0.45, 4.6, 0.92],
+    [7.1, -islandR - 0.75, 1.04],
+    [-7.6, -islandR - 0.55, 0.94],
+    [islandR + 0.85, 7.8, 0.86],
+    [-islandR - 0.3, -8.2, 0.9],
+  ];
+  spots.forEach(([x, z, s], idx) => {
+    const g = new THREE.Group();
+    g.name = "shore-reeds";
+    g.position.set(x, -0.18, z);
+    const count = 4 + (idx % 2);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + idx * 0.7;
+      const px = Math.cos(a) * (i === 0 ? 0.05 : 0.28);
+      const pz = Math.sin(a) * (i === 0 ? 0.05 : 0.28);
+      const h = (1.05 + 0.32 * ((i + idx) % 3)) * s;
+      put(g, new THREE.CylinderGeometry(0.022, 0.034, h, 5), mats.std(i % 2 ? "#4F9B6D" : "#63AE79"), px, h / 2, pz, {
+        rz: Math.cos(a) * 0.11,
+        rx: Math.sin(a) * 0.09,
+        cast: false,
+      });
+      put(g, new THREE.ConeGeometry(0.075, h * 0.78, 4), mats.std(i % 2 ? "#79BE84" : "#5CA877"), px + 0.08, h * 0.42, pz + 0.03, {
+        rz: 0.55 + 0.12 * i,
+        rx: 0.18,
+        sx: 0.55,
+        cast: false,
+      });
+      put(g, new THREE.CapsuleGeometry(0.055, 0.2, 3, 6), mats.std("#8A5B39"), px + Math.cos(a) * 0.12, h + 0.08, pz + Math.sin(a) * 0.12, {
+        rz: Math.cos(a) * 0.11,
+        rx: Math.sin(a) * 0.09,
+        cast: false,
+      });
+    }
+    scene.add(g);
+    const phase = idx * 1.15;
+    animators.push((t) => {
+      g.rotation.z = Math.sin(t * 1.05 + phase) * 0.04;
+      g.rotation.x = Math.sin(t * 0.82 + phase) * 0.028;
+    });
+  });
+}
+
+/** Little koi circling in the lagoon; adds flashes of colour beside the lilies. */
+export function addKoi(scene: THREE.Scene, mats: MatBank, animators: Animator[], cx: number, cz: number, radius = 1.8, count = 4): void {
+  const colors = ["#F28A4B", "#FFF4E3", "#E8B04A", "#F6A06E"];
+  for (let i = 0; i < count; i++) {
+    const fish = new THREE.Group();
+    fish.name = "koi";
+    const col = colors[i % colors.length];
+    put(fish, new THREE.SphereGeometry(0.15, 8, 6), mats.std(col), 0, 0, 0, { sx: 1.7, sy: 0.62, sz: 0.72, cast: false });
+    // The koi body is long along local X, so the fan tail trails behind it on -X.
+    put(fish, new THREE.ConeGeometry(0.12, 0.3, 4), mats.std(mixHex(col, "#FFFFFF", 0.25)), -0.34, 0, 0, { rz: Math.PI / 2, sx: 0.85, sz: 0.55, cast: false });
+    put(fish, new THREE.SphereGeometry(0.035, 5, 4), mats.std("#3A302B"), 0.12, 0.035, 0.07, { cast: false });
+    const scale = 0.85 + (i % 3) * 0.13;
+    fish.scale.setScalar(scale);
+    scene.add(fish);
+    const phase = i * 1.55;
+    const speed = 0.32 + i * 0.045;
+    animators.push((t) => {
+      const a = t * speed + phase;
+      const r = radius * (0.72 + 0.28 * Math.sin(t * 0.37 + i));
+      const x = cx + Math.cos(a) * r;
+      const z = cz + Math.sin(a) * r * 0.72;
+      fish.position.set(x, -1.12 + Math.sin(t * 2.1 + i) * 0.035, z);
+      // Face along the swimming tangent instead of pointing radially outward.
+      fish.rotation.y = -a - Math.PI / 2;
+    });
+  }
+}
+
+/** A small moored rowboat with oars, seat planks, a life ring and local ripples. */
+export function addRowboat(scene: THREE.Scene, mats: MatBank, animators: Animator[], x: number, z: number, rot = 0, accent = "#E8795A"): void {
+  const g = new THREE.Group();
+  g.name = "rowboat";
+  g.position.set(x, -1.2, z);
+  g.rotation.y = rot;
+  g.scale.setScalar(1.22);
+  const wood = mats.std("#B87843");
+  const woodDark = mats.std("#75492A");
+  const woodLight = mats.std("#EDC184");
+  put(g, new THREE.SphereGeometry(0.62, 14, 8), wood, 0, 0, 0, { sx: 1.9, sy: 0.36, sz: 0.68, cast: false });
+  put(g, new THREE.SphereGeometry(0.56, 12, 6), woodDark, 0, 0.075, 0, { sx: 1.68, sy: 0.24, sz: 0.5, cast: false });
+  put(g, new THREE.TorusGeometry(0.58, 0.05, 5, 20), woodLight, 0, 0.11, 0, { rx: Math.PI / 2, sx: 1.9, sy: 0.68, cast: false });
+  put(g, new THREE.TorusGeometry(0.55, 0.03, 4, 18), mats.std(accent), 0, 0.08, 0, { rx: Math.PI / 2, sx: 1.86, sy: 0.66, cast: false });
+  // Tapered bow and stern so the skiff reads as a boat rather than a saucer.
+  put(g, new THREE.ConeGeometry(0.42, 0.72, 6), wood, 0.98, 0.0, 0, { rz: -Math.PI / 2, sx: 0.44, sz: 0.68, cast: false });
+  put(g, new THREE.ConeGeometry(0.42, 0.72, 6), wood, -0.98, 0.0, 0, { rz: Math.PI / 2, sx: 0.44, sz: 0.68, cast: false });
+  for (const sx of [-0.42, 0.44]) {
+    put(g, new THREE.BoxGeometry(0.62, 0.055, 0.46), woodLight, sx, 0.1, 0, { cast: false });
+  }
+  for (const side of [-1, 1]) {
+    put(g, new THREE.CylinderGeometry(0.022, 0.022, 1.45, 5), woodLight, side * 0.28, 0.27, 0.88, { rx: 0.95, rz: side * 0.42, cast: false });
+    const blade = put(g, new THREE.CapsuleGeometry(0.06, 0.42, 2, 6), mats.std(accent), side * 0.55, 0.12, 1.5, { rx: 1.1, rz: side * 0.34, sx: 0.5, sy: 1, cast: false });
+    void blade;
+  }
+  put(g, new THREE.TorusGeometry(0.15, 0.045, 5, 12), mats.std(accent), -0.55, 0.16, 0.28, { rx: Math.PI / 2, cast: false });
+  put(g, new THREE.TorusGeometry(0.15, 0.045, 5, 12), mats.std("#FFF4DD"), -0.55, 0.16, 0.28, { rx: Math.PI / 2, sx: 0.55, cast: false });
+  put(g, new THREE.CylinderGeometry(0.025, 0.03, 0.86, 5), mats.std("#7A5638"), 0.68, 0.45, -0.22, { cast: false });
+  put(g, new THREE.SphereGeometry(0.1, 8, 6), mats.std("#FFE1A0", { emissive: "#FFC76B", emissiveIntensity: 0.65 }), 0.68, 0.93, -0.22, { cast: false });
+  put(g, new THREE.ConeGeometry(0.16, 0.14, 8), mats.std(accent), 0.68, 1.03, -0.22, { cast: false });
+  // Little pennant at the bow so the moored skiff reads clearly from the shore.
+  put(g, new THREE.CylinderGeometry(0.018, 0.026, 1.06, 5), mats.std("#7A5638"), -0.74, 0.52, -0.16, { rx: 0.08, rz: 0.1, cast: false });
+  put(g, new THREE.ConeGeometry(0.18, 0.38, 3), mats.std("#F3D477"), -0.98, 1.02, -0.19, { rz: -Math.PI / 2, sx: 0.72, cast: false });
+  scene.add(g);
+  const phase = x * 0.7 + z * 0.3;
+  animators.push((t) => {
+    g.position.y = -1.2 + Math.sin(t * 0.9 + phase) * 0.055;
+    g.rotation.z = Math.sin(t * 0.72 + phase) * 0.045;
+    g.rotation.x = Math.sin(t * 0.57 + phase + 1.1) * 0.03;
+  });
+  // Local rings lapping around the hull.
+  for (let i = 0; i < 2; i++) {
+    const ringMat = new THREE.MeshBasicMaterial({ color: "#E9FFFA", transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 32), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, -1.205, z);
+    ring.renderOrder = 3;
+    scene.add(ring);
+    const delay = i * 1.7;
+    animators.push((t) => {
+      const p = ((t * 0.5 + delay) % 2.6) / 2.6;
+      const s = 1.15 + p * 1.7;
+      ring.scale.set(s * 1.5, s * 1.5, 1);
+      ringMat.opacity = (1 - p) * 0.46;
+    });
+  }
+}
+
+/** A few butterflies looping around flower beds and gates. */
+export function addButterflies(scene: THREE.Scene, mats: MatBank, animators: Animator[], spots: [number, number, number][]): void {
+  const palette = ["#FFF0B4", "#F7B5A0", "#A9DFEA", "#F6D27A"];
+  const wingGeo = new THREE.CircleGeometry(0.105, 7);
+  wingGeo.rotateX(-Math.PI / 2);
+  wingGeo.translate(0.1, 0, 0);
+  spots.forEach(([cx, cz, r], idx) => {
+    const col = palette[idx % palette.length];
+    const g = new THREE.Group();
+    g.name = "butterfly";
+    const wingMat = mats.std(col, { emissive: col, emissiveIntensity: 0.22, side: THREE.DoubleSide });
+    const wingL = new THREE.Mesh(wingGeo, wingMat);
+    wingL.scale.x = -1;
+    const wingR = new THREE.Mesh(wingGeo, wingMat);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.075, 2, 5), mats.std("#4A3528"));
+    body.rotation.x = Math.PI / 2;
+    g.add(wingL, wingR, body);
+    scene.add(g);
+    const phase = idx * 1.37 + 0.4;
+    const baseY = 1.55 + (idx % 3) * 0.28;
+    animators.push((t) => {
+      const a = t * 0.42 + phase;
+      const rr = r * (0.72 + 0.28 * Math.sin(t * 0.5 + idx));
+      const px = cx + Math.cos(a) * rr;
+      const pz = cz + Math.sin(a * 0.9) * rr * 0.8;
+      const flap = 0.22 + Math.sin(t * 8.5 + phase) * 0.62;
+      g.position.set(px, baseY + Math.sin(t * 1.5 + phase) * 0.26, pz);
+      g.rotation.y = -a + 0.4;
+      wingL.rotation.z = -flap;
+      wingR.rotation.z = flap;
+    });
+  });
+}
+
+let _glowTex: THREE.CanvasTexture | null = null;
+function glowTexture(): THREE.CanvasTexture {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.32, "rgba(255,246,214,0.95)");
+  grad.addColorStop(0.7, "rgba(255,232,170,0.4)");
+  grad.addColorStop(1, "rgba(255,232,170,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _glowTex = tex;
+  return tex;
 }
 
 export function addIslandBase(
@@ -781,6 +1121,11 @@ export function addIslandBase(
   }
   // circular promenade where characters can walk
   put(scene, new THREE.RingGeometry(6.1, 6.85, 64), mats.std(theme.path, { roughness: 1 }), 0, 0.02, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  // cartoon water overlay, shoreline life and a moored rowboat
+  addWaterRipples(scene, theme, animators, R);
+  addShoreReeds(scene, mats, animators, R);
+  addKoi(scene, mats, animators, R + 1.7, -R + 5.1, 1.9, 4);
+  addRowboat(scene, mats, animators, R * 0.36, -R - 2.0, -0.55);
   addClouds(scene, 7, 9.5, 29, theme.cloudSeed);
 }
 

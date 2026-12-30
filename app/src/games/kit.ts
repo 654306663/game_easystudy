@@ -79,6 +79,48 @@ export interface GameSceneOptions {
   skyBottom?: string;
   fog?: boolean;
   shadows?: boolean;
+  /** Cartoon (cel-shaded) light balance for MeshToonMaterial worlds. */
+  toon?: boolean;
+}
+
+/**
+ * 4-step cel-shading ramp shared by the toon-rendered 3D world and the
+ * rigged explorer. A fresh tiny DataTexture is returned each call so scene
+ * disposal can safely release it along with the materials that use it.
+ */
+export function toonGradientMap(): THREE.DataTexture {
+  const data = new Uint8Array([74, 138, 204, 255]);
+  const tex = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+  tex.name = "toon-gradient-4";
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function toonMaterial(
+  color: string,
+  opts: {
+    emissive?: string;
+    emissiveIntensity?: number;
+    transparent?: boolean;
+    opacity?: number;
+    side?: THREE.Side;
+    gradientMap?: THREE.DataTexture;
+    vertexColors?: boolean;
+  } = {},
+): THREE.MeshToonMaterial {
+  return new THREE.MeshToonMaterial({
+    color,
+    gradientMap: opts.gradientMap ?? toonGradientMap(),
+    emissive: opts.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
+    emissiveIntensity: opts.emissiveIntensity ?? 0,
+    transparent: opts.transparent ?? false,
+    opacity: opts.opacity ?? 1,
+    side: opts.side ?? THREE.FrontSide,
+    vertexColors: opts.vertexColors ?? false,
+  });
 }
 
 export function makeGradientTexture(top: string, bottom: string): THREE.CanvasTexture {
@@ -120,9 +162,10 @@ export function createGameScene(stage: Stage, options: GameSceneOptions = {}): {
   scene.add(sky);
   if (options.fog !== false) scene.fog = new THREE.Fog(skyBottom, 34, 88);
 
-  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x3b6e65, 1.55);
+  const toon = options.toon === true;
+  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x3b6e65, toon ? 0.95 : 1.55);
   scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(0xfff0d0, 2.3);
+  const keyLight = new THREE.DirectionalLight(0xfff0d0, toon ? 2.05 : 2.3);
   keyLight.position.set(-6, 13, 8);
   keyLight.target.position.set(0, 0.4, 0);
   scene.add(keyLight.target);
@@ -141,7 +184,7 @@ export function createGameScene(stage: Stage, options: GameSceneOptions = {}): {
     keyLight.shadow.normalBias = 0.025;
   }
   scene.add(keyLight);
-  const rim = new THREE.DirectionalLight(0xbfe9ff, 0.75);
+  const rim = new THREE.DirectionalLight(0xbfe9ff, toon ? 0.55 : 0.75);
   rim.position.set(7, 5, -7);
   scene.add(rim);
   return { scene, camera, keyLight };
@@ -157,7 +200,12 @@ export function addSoftShadow(scene: THREE.Scene, x: number, z: number, radius: 
 }
 
 export function addClouds(scene: THREE.Scene, count = 6, y = 9, range = 26, seed = 3): void {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xfffdf7, roughness: 1, metalness: 0, transparent: true, opacity: 0.88 });
+  const mat = new THREE.MeshToonMaterial({
+    color: 0xfffdf7,
+    gradientMap: toonGradientMap(),
+    transparent: true,
+    opacity: 0.94,
+  });
   let s = seed;
   const rnd = () => {
     s = (s * 16807) % 2147483647;

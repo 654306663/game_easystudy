@@ -1432,11 +1432,12 @@ kbd {
 
 .modal-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(680px, 100%);
   max-height: calc(100vh - 32px - var(--sat) - var(--sab));
   max-height: calc(100dvh - 32px - var(--sat) - var(--sab));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   padding: clamp(20px, 3vw, 36px);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.78);
@@ -1447,9 +1448,25 @@ kbd {
     0 12px 36px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   animation: modalIn 0.32s var(--ease-out) both;
+}
+
+/* Only the dialog body scrolls; the close button stays in the top-right corner. */
+.modal-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(18, 59, 58, 0.22) transparent;
+}
+
+.modal-footer {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  padding-top: 8px;
 }
 
 .modal-close {
@@ -1464,8 +1481,9 @@ kbd {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.86);
+  background: #fffdf8;
   color: var(--ink-soft);
+  box-shadow: 0 4px 14px rgba(7, 30, 28, 0.14);
   cursor: pointer;
   transition:
     background 0.16s ease,
@@ -3700,6 +3718,15 @@ kbd {
   }
 }
 
+/* Narrow desktop windows still show the keyboard hint in the bottom-left
+   corner. Lift the centred interaction prompt above it so the two never
+   overlap between 821px and 1280px. */
+@media (pointer: fine) and (min-width: 821px) and (max-width: 1280px) {
+  .world-prompt {
+    bottom: calc(116px + var(--sab));
+  }
+}
+
 @media (max-width: 1020px) {
   .onboarding-shell {
     grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
@@ -4079,7 +4106,8 @@ kbd {
   }
 
   .world-prompt {
-    bottom: calc(152px + var(--sab));
+    /* Clear both the joystick and the touch hint above it. */
+    bottom: calc(184px + var(--sab));
     max-width: calc(100% - 20px);
   }
 
@@ -4624,5 +4652,143 @@ html[data-reduce-motion="true"] *::after {
   }
   75% {
     transform: translateX(-2px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Follow-up polish: mobile game accessibility, scroll affordance and footer
+   -------------------------------------------------------------------------- */
+
+/* The mini-game panel can scroll internally on short screens. This floating
+   pill appears only while more content is below, and scrolls a page on tap. */
+.game-scroll-hint {
+  position: absolute;
+  left: 50%;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(14, 47, 45, 0.94);
+  color: #fff9ea;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: var(--shadow-md);
+}
+
+.game-scroll-hint:hover {
+  background: rgba(22, 68, 63, 0.98);
+}
+
+.game-scroll-hint:focus-visible {
+  outline: 3px solid #fff2c2;
+  outline-offset: 2px;
+}
+
+/* Keep fractional controls inside the panel at 130% text on 320px phones. */
+.game-root {
+  overflow-x: hidden;
+}
+
+.m02-stepper {
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 22px;
+}
+
+.m02-angle {
+  flex: 1 1 3.4em;
+  min-width: 0;
+}
+
+@media (max-height: 430px) {
+  .result-saved {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .game-top-btn {
+    min-height: 44px;
+  }
+
+  .game-root .game-btn,
+  .game-root .game-btn.small,
+  .game-root .eng-btn,
+  .game-root .eng-btn.small,
+  .game-root .m01-listen,
+  .game-root .sci-panel .game-btn,
+  .game-root .sci-row .game-btn,
+  .game-root .sci-row .game-choice,
+  .game-root .sci-group .game-choice,
+  .game-root .sci-card-choice {
+    min-height: 44px;
+  }
+
+  .game-root .m02-stepper button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .result-actions .btn {
+    min-height: 44px;
+  }
+}
+
+/* Short landscape phones: trim secondary helper copy so answers and primary
+   actions sit closer to the fold; the scroll pill covers what still spills. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .game-root .game-panel {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .game-root .game-sub {
+    display: none;
+  }
+
+  .game-root .eng-game {
+    padding: 8px 11px 7px;
+  }
+
+  .game-root .eng-head {
+    margin-bottom: 4px;
+  }
+
+  .game-root .eng-prompt {
+    margin-bottom: 2px;
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+
+  .game-root .eng-sub {
+    display: none;
+  }
+
+  .game-root .eng-fallback {
+    margin-top: 4px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .game-root .eng-options {
+    gap: 6px;
+    margin-top: 5px;
+  }
+
+  .game-root .eng-opt {
+    min-height: 72px;
+    padding: 6px 5px;
   }
 }

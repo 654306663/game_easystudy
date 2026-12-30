@@ -251,6 +251,38 @@ async function runDesktop() {
   await page.waitForFunction(() => document.querySelector("#app")?.dataset.mode === "world", null, { timeout: 20000 });
   check("创建档案：保存并进入主城", (await snapshot(page)).mode === "world");
   check("主城：首次出现操作引导", await page.locator("#tutorial-card").isVisible());
+  const rig = await page.evaluate(() => {
+    const app = window.__xingyaApp;
+    const ex = app.world.explorer;
+    const seen = new Set();
+    let toonMaterials = 0;
+    app.world.scene.traverse((o) => {
+      const m = o.material;
+      if (!m) return;
+      for (const mat of Array.isArray(m) ? m : [m]) {
+        if (seen.has(mat)) continue;
+        seen.add(mat);
+        if (mat.isMeshToonMaterial) toonMaterials++;
+      }
+    });
+    const details = ["water-ripples", "rowboat", "shore-reeds", "koi", "fireflies", "butterfly"];
+    return {
+      triangles: ex.stats.triangles,
+      bones: ex.skeleton.bones.length,
+      skinned: ex.mesh.isSkinnedMesh,
+      meshes: ex.model.children.filter((c) => c.isSkinnedMesh).map((c) => c.name),
+      toonMaterials,
+      characterToon: Boolean(ex.mesh.material?.isMeshToonMaterial && ex.mesh.material.gradientMap),
+      details: Object.fromEntries(details.map((name) => [name, Boolean(app.world.scene.getObjectByName(name))])),
+    };
+  });
+  check(
+    "主城：主角为 22 骨骼 SkinnedMesh（约 5000 面）",
+    rig.skinned && rig.bones === 22 && rig.triangles >= 4900 && rig.triangles <= 5200 && rig.meshes.includes("explorer-body") && rig.meshes.includes("explorer-outline"),
+    `triangles=${rig.triangles}, bones=${rig.bones}, meshes=${rig.meshes.join("+")}`,
+  );
+  check("主城：世界与角色采用卡通渲染", rig.toonMaterials >= 20 && rig.characterToon, `toon materials=${rig.toonMaterials}, character toon=${rig.characterToon}`);
+  check("主城：水面波纹与岸边细节已加入", Object.values(rig.details).every(Boolean), JSON.stringify(rig.details));
   await shot(page, "desktop-hub-tutorial");
   await page.locator("#tutorial-close").click();
   await page.waitForTimeout(450);
@@ -560,6 +592,27 @@ async function runMobile() {
   check("移动端：移动端点按友好的表单", await page.locator("#onboard-form").isVisible());
   await createProfile(page, "手机小探索者");
   check("移动端：触发触摸版引导", (await page.locator("#tutorial-text").innerText()).includes("摇杆"), (await page.locator("#tutorial-text").innerText()).slice(0, 36));
+  await page.evaluate(() => window.__xingyaApp.showZoneRibbon("math"));
+  await page.waitForTimeout(250);
+  const ribbonDuring = await page.evaluate(() => {
+    const tut = document.querySelector("#tutorial-card");
+    const ribbon = document.querySelector("#zone-ribbon");
+    const a = tut.getBoundingClientRect();
+    const b = ribbon.getBoundingClientRect();
+    const overlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return { tutorialVisible: Boolean(tut.offsetParent), ribbonVisible: Boolean(ribbon.offsetParent), overlap: Math.round(overlap), tutorialSeen: window.__xingyaApp.worldState?.tutorialSeen };
+  });
+  await page.evaluate(() => window.__xingyaApp.hideZoneRibbon());
+  await page.waitForTimeout(200);
+  const ribbonAfter = await page.evaluate(() => ({
+    tutorialVisible: Boolean(document.querySelector("#tutorial-card").offsetParent),
+    tutorialSeen: window.__xingyaApp.worldState?.tutorialSeen,
+  }));
+  check(
+    "移动端：区域横幅不遮挡教学卡，消失后引导恢复",
+    ribbonDuring.ribbonVisible && !ribbonDuring.tutorialVisible && ribbonDuring.overlap === 0 && ribbonAfter.tutorialVisible && ribbonAfter.tutorialSeen === false,
+    JSON.stringify({ ribbonDuring, ribbonAfter }),
+  );
   await shot(page, "mobile-hub-tutorial");
   await page.locator("#tutorial-close").click();
   await page.waitForTimeout(600);
@@ -590,6 +643,30 @@ async function runMobile() {
   await shot(page, "mobile-map");
   check("移动端：地图四学科完整列出", (await page.locator(".map-subject-card").count()) === 4);
   await noOverflow("移动端学科地图");
+  await page.evaluate(() => {
+    const scroller = document.querySelector(".modal-scroll");
+    scroller.scrollTop = scroller.scrollHeight;
+  });
+  await page.waitForTimeout(250);
+  const pinnedClose = await page.evaluate(() => {
+    const scroller = document.querySelector(".modal-scroll");
+    const close = document.querySelector(".modal-close").getBoundingClientRect();
+    const card = document.querySelector(".modal-card").getBoundingClientRect();
+    return {
+      scrolled: scroller.scrollTop > 0,
+      closeTop: Math.round(close.top),
+      closeBottom: Math.round(close.bottom),
+      closeRight: Math.round(close.right),
+      cardBottom: Math.round(card.bottom),
+      vw: innerWidth,
+      vh: innerHeight,
+    };
+  });
+  check(
+    "移动端：长弹窗滚动后关闭按钮仍固定可见",
+    pinnedClose.scrolled && pinnedClose.closeTop >= 0 && pinnedClose.closeBottom <= pinnedClose.vh && pinnedClose.closeRight <= pinnedClose.vw && pinnedClose.closeBottom <= pinnedClose.cardBottom,
+    JSON.stringify(pinnedClose),
+  );
   await page.locator(".modal-close").click();
   await page.waitForTimeout(400);
 

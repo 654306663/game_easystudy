@@ -8,6 +8,7 @@ import {
   THEMES,
   MatBank,
   addBush,
+  addButterflies,
   addCrates,
   addCrystal,
   addDistantIslets,
@@ -16,6 +17,7 @@ import {
   addGardenCluster,
   addGiantLeaves,
   addGinkgo,
+  addFireflies,
   addIslandBase,
   addLabBench,
   addLabel,
@@ -775,6 +777,7 @@ export class WorldEngine {
       skyTop: theme.skyTop,
       skyBottom: theme.skyBottom,
       shadows: true,
+      toon: true,
     });
     this.scene = scene;
     this.camera = camera;
@@ -785,6 +788,24 @@ export class WorldEngine {
     addWaterLilies(scene, this.mats, 16.2, 7.5, 5);
     addWaterLilies(scene, this.mats, -16.0, -8.6, 4);
     addWaterLilies(scene, this.mats, 15.4, -11.0, 3);
+    addWaterLilies(scene, this.mats, 11.6, -12.7, 4);
+    addWaterLilies(scene, this.mats, -14.3, -4.8, 3);
+    addWaterLilies(scene, this.mats, 8.2, -18.2, 4);
+    // Cartoon sun low on the horizon
+    const sun = new THREE.Mesh(
+      new THREE.CircleGeometry(6.2, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.9, fog: false, depthWrite: false, toneMapped: false }),
+    );
+    sun.position.set(-34, 27, -60);
+    sun.lookAt(0, 2, 0);
+    scene.add(sun);
+    const sunHalo = new THREE.Mesh(
+      new THREE.CircleGeometry(10.5, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.22, fog: false, depthWrite: false, toneMapped: false }),
+    );
+    sunHalo.position.copy(sun.position).multiplyScalar(0.99);
+    sunHalo.lookAt(0, 2, 0);
+    scene.add(sunHalo);
     const avatar = AVATARS.find((a) => a.id === (this.profile?.avatar ?? "fox")) ?? AVATARS[0];
     this.explorer = createExplorer(avatar.color, "#EAB34F");
     scene.add(this.explorer.root);
@@ -921,6 +942,13 @@ export class WorldEngine {
     addGardenCluster(scene, mats, 8.6, -3.6, 4, 29);
     // soft flower beds
     addGardenCluster(scene, mats, -8.9, 5.2, 3, 5, ["#F4A28E", "#F7E7B6"]);
+    addFireflies(scene, [0, -1.6], 8.8, 22, "#FFDFA0", this.animators);
+    addButterflies(scene, mats, this.animators, [
+      [-5.2, 4.4, 2.4],
+      [5.1, 4.8, 2.1],
+      [-3.8, -5.9, 2.3],
+      [3.3, -5.6, 2.5],
+    ]);
     this.animators.push((t) => {
       // gentle floating motes around the island (procedural, no extra assets)
       void t;
@@ -1142,6 +1170,14 @@ export class WorldEngine {
         });
       }
     }
+    // shared finishing touches for every subject scene
+    addFireflies(scene, [0, -0.6], 8.6, 20, "#FFE3AE", this.animators);
+    addButterflies(scene, mats, this.animators, [
+      [-5.8, 2.8, 2.2],
+      [5.9, 2.7, 2.3],
+      [0.5, -6.5, 2.4],
+      [-7.6, -4.4, 2.0],
+    ]);
   }
 
   private addZoneFountain(theme: Theme, color: string, colorDeep: string, colorSoft: string, badge: string): void {
@@ -1152,7 +1188,7 @@ export class WorldEngine {
     // flower-bed rim and low basin
     putMesh(g, new THREE.CylinderGeometry(2.32, 2.48, 0.26, 28), mats.std("#D9D0BC"), 0, 0.13, 0, { receive: true });
     putMesh(g, new THREE.CylinderGeometry(1.72, 1.86, 0.34, 28), mats.std("#EDE4D0"), 0, 0.39, 0, { receive: true });
-    const waterMat = new THREE.MeshStandardMaterial({ color: theme.water, roughness: 0.18, metalness: 0.12, transparent: true, opacity: 0.86 });
+    const waterMat = mats.std(theme.water, { transparent: true, opacity: 0.86 });
     const water = putMesh(g, new THREE.CircleGeometry(1.54, 32), waterMat, 0, 0.57, 0, { rx: -Math.PI / 2, cast: false, receive: false });
     // central pedestal + floating glowing emblem
     putMesh(g, new THREE.CylinderGeometry(0.44, 0.62, 0.75, 12), mats.std("#D3C7AE"), 0, 0.92, 0);

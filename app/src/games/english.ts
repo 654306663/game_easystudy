@@ -704,9 +704,12 @@ abstract class EnglishBase extends BaseGame {
     const card = this.ctx.root.querySelector<HTMLElement>(".eng-game") ?? this.ctx.root;
     const rect = card.getBoundingClientRect();
     if (rect.height > 8 && rect.top > h * 0.2 && rect.top < h - 10) {
-      const safeTop = Math.min(66, h * 0.095);
+      // Keep 3D clues clear of the top HUD as well as the answer panel.
+      const topBar = this.ctx.root.closest("#game-ui")?.querySelector<HTMLElement>(".game-top");
+      const topBarBottom = topBar ? topBar.getBoundingClientRect().bottom : 0;
+      const safeTop = Math.min(Math.max(44, topBarBottom + 8), h * 0.24);
       const safeBottom = rect.top - 6;
-      if (safeBottom > safeTop + 120) {
+      if (safeBottom > safeTop + 100) {
         const safeCenter = (safeTop + safeBottom) / 2;
         shift = clamp(h / 2 - safeCenter, -h * 0.22, h * 0.38);
       }
