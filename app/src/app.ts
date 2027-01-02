@@ -45,9 +45,9 @@ import type { GameModule } from "./games/kit";
 import { GameHost, type GameHostResult } from "./games/host";
 import { brandMark, icon } from "./ui/icons";
 import { preloadCharacterAssets } from "./world/characterModel";
-import { WorldEngine, type WorldNearby } from "./world/world";
+import { WorldEngine, type NpcTalkInfo, type WorldNearby } from "./world/world";
 
-type ModalType = "map" | "mission" | "parentGate" | "parent" | "result" | "exit" | "saveError" | "character";
+type ModalType = "map" | "mission" | "parentGate" | "parent" | "result" | "exit" | "saveError" | "character" | "npc";
 
 interface ModalInfo {
   type: ModalType;
@@ -127,6 +127,7 @@ export class App {
         onEnterStation: (templateId) => this.openStationBoard(templateId),
         onReturnHub: () => void this.returnHubByWorld(),
         onStateDirty: () => this.scheduleWorldSave(),
+        onTalkNpc: (npc) => this.openNpcDialogue(npc),
       });
       this.setBootStatus("正在铺好通往学科的小路…");
       this.setBootStatus("正在请出小岛上的伙伴…");
@@ -199,6 +200,10 @@ export class App {
     $("#btn-character").addEventListener("click", () => this.openCharacterModal());
     $("#btn-sound").addEventListener("click", () => void this.toggleSound());
     $("#prompt-btn").addEventListener("click", () => this.world?.interact());
+    $("#btn-jump").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      this.world?.jump();
+    });
     $("#tutorial-close").addEventListener("click", () => this.dismissTutorial());
     $("#btn-back-hub").addEventListener("click", () => this.world?.goToHub());
     $("#boot-retry").addEventListener("click", () => location.reload());
@@ -479,7 +484,7 @@ export class App {
     return {
       profileId,
       sceneId: "hub",
-      position: { x: 0, z: 4.3 },
+      position: { x: 0, z: 8.2 },
       facing: Math.PI,
       lastStationId: null,
       visitedZones: ["hub"],
@@ -584,8 +589,8 @@ export class App {
       return {
         title: "欢迎来到星芽岛",
         text: touch
-          ? "拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门，或直接点它，就能走进学习场景；右上角“学科地图”也能带你前往。"
-          : "用 WASD / 方向键移动，拖动画面转视角，点击地面自动走过去。走近发光的学科门按 E，或直接点击学科门，就能走进学习场景；右上角“学科地图”也能带你前往。",
+          ? "拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门进入学习场景；点「跳跃」蹦一下，走近岛上的伙伴聊聊天。右上角“学科地图”也能带你前往。"
+          : "用 WASD / 方向键移动，空格跳跃，拖动画面转视角，点击地面自动走过去。走近发光的学科门或岛上的伙伴按 E；右上角“学科地图”也能带你前往。",
       };
     }
     const meta = SUBJECTS[this.world.currentZone];
@@ -593,8 +598,8 @@ export class App {
     return {
       title: `这里是 ${meta.zoneName}`,
       text: touch
-        ? `点一下发光的站点，角色会自己走过去，再点“查看”就能开始玩法。也可以走近站点后点屏幕下方的按钮。${zone.description}`
-        : `走近发光的站点按 E，或直接点击站点；数字键 1–3 也能自动走向对应站点。完成一关会获得学习证据并保存在本机。${zone.description}`,
+        ? `点一下发光的站点，角色会自己走过去，再点“查看”就能开始玩法；也可以走近站点后点屏幕下方的按钮。路过的伙伴可以聊聊天，点「跳跃」还能蹦一蹦。${zone.description}`
+        : `走近发光的站点按 E，或直接点击站点；数字键 1–3 也能自动走向对应站点。空格跳一跳，走近伙伴按 E 聊聊。完成一关会获得学习证据并保存在本机。${zone.description}`,
     };
   }
 
@@ -1050,6 +1055,64 @@ export class App {
     this.updateWorldHUD();
     this.audio.sfx("pop");
     this.toast(`换上「${next.label}」啦，继续出发吧！`, "success");
+  }
+
+  // -------------------------------------------------------------------------
+  // Random island villager dialogue
+  // -------------------------------------------------------------------------
+
+  private openNpcDialogue(info: NpcTalkInfo): void {
+    if (this.mode !== "world" || !info.lines.length) return;
+    let index = 0;
+    const dots = info.lines.map(() => "<i></i>").join("");
+    const html = `
+      ${this.modalBackdrop()}
+      <div class="modal-card npc-modal" role="dialog" aria-modal="true" aria-label="与${escapeHtml(info.name)}对话" style="--npc-accent:${escapeHtml(info.accent)}">
+        ${this.closeButton("结束对话")}
+        <div class="npc-dialog-head">
+          <span class="npc-dialog-badge" aria-hidden="true">${escapeHtml(info.glyph)}</span>
+          <div class="npc-dialog-who">
+            <div class="modal-kicker">${icon("chat", 16)} 星芽岛伙伴 · ${escapeHtml(info.role)}</div>
+            <h2 class="modal-title">${escapeHtml(info.name)}</h2>
+          </div>
+        </div>
+        <div class="npc-dialog-bubble">
+          <p id="npc-dialog-line"></p>
+        </div>
+        <div class="npc-dialog-meta">
+          <span id="npc-dialog-step"></span>
+          <span class="npc-dialog-dots" id="npc-dialog-dots" aria-hidden="true">${dots}</span>
+        </div>
+        <div class="npc-dialog-actions">
+          <button type="button" class="btn primary" id="npc-dialog-next" data-autofocus></button>
+        </div>
+        <p class="npc-dialog-note">${icon("info", 14)} 和伙伴聊天不会影响学习进度；随时可以按 Esc 或右上角结束对话。</p>
+      </div>`;
+    const root = this.openModal(html, { type: "npc" }, { className: "modal-npc" });
+    const lineEl = root.querySelector<HTMLElement>("#npc-dialog-line");
+    const stepEl = root.querySelector<HTMLElement>("#npc-dialog-step");
+    const dotsEl = root.querySelectorAll<HTMLElement>("#npc-dialog-dots i");
+    const nextBtn = root.querySelector<HTMLButtonElement>("#npc-dialog-next");
+    if (!lineEl || !stepEl || !nextBtn) return;
+    const render = (): void => {
+      lineEl.textContent = info.lines[index] ?? "";
+      stepEl.textContent = `第 ${index + 1} / ${info.lines.length} 句`;
+      dotsEl.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+      const last = index === info.lines.length - 1;
+      nextBtn.innerHTML = last ? `${icon("check", 18)} 知道啦` : `继续 ${icon("arrow", 18)}`;
+      nextBtn.setAttribute("aria-label", last ? "结束对话" : "继续对话");
+    };
+    nextBtn.addEventListener("click", () => {
+      if (index < info.lines.length - 1) {
+        index += 1;
+        render();
+        this.audio.sfx("tap");
+      } else {
+        this.audio.sfx("tap");
+        this.closeModal();
+      }
+    });
+    render();
   }
 
   // -------------------------------------------------------------------------

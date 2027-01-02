@@ -1,9 +1,9 @@
 # 星芽岛 E2E smoke 报告
 
-- 时间：2026-12-30T09:31:13.575Z → 2026-12-30T09:35:06.866Z（233 秒）
+- 时间：2027-01-02T04:28:32.051Z → 2027-01-02T04:32:46.254Z（254 秒）
 - 浏览器：Chromium 131.0.6778.33
-- 测试地址：http://127.0.0.1:59257/xingya-test/（模拟 GitHub Pages 项目子路径）
-- 结果：**134 / 134 通过**
+- 测试地址：http://127.0.0.1:49376/xingya-test/（模拟 GitHub Pages 项目子路径）
+- 结果：**145 / 145 通过**
 
 ## 检查项
 
@@ -14,10 +14,16 @@
 | ✅ PASS | 创建档案：保存并进入主城 |  |
 | ✅ PASS | 主城：首次出现操作引导 |  |
 | ✅ PASS | 主城：主角为 Blender 导出的 SkinnedMesh（≤24 骨） | source=blender, character=fox, triangles=21794, bones=23, meshes=explorer-body+explorer-outline |
-| ✅ PASS | 主城：世界与角色采用卡通渲染 | toon materials=129, character toon=true |
+| ✅ PASS | 主城：世界与角色采用卡通渲染 | toon materials=145, character toon=true |
 | ✅ PASS | 主城：水面波纹与岸边细节已加入 | {"water-ripples":true,"rowboat":true,"shore-reeds":true,"koi":true,"fireflies":true,"butterfly":true} |
 | ✅ PASS | 主城：四个学科门 |  |
-| ✅ PASS | 主城：W 键移动探索者 | 0.00,4.90 → 0.00,4.08 |
+| ✅ PASS | 扩张后的岛屿：可探索地面半径为原来的 2 倍，外圈环路已生成 | groundR=25.45, metrics={"zone":"hub","islandRadius":25.8,"walkRadius":24.75,"npcCount":7} |
+| ✅ PASS | 主城：7 位随机伙伴，名字与角色不重复，出生点附近有 2 位 | 豆豆·风筝手 / 布丁·故事姐姐 / 阿星·岛民向导 / 花卷·小厨师 / 小柚·邮差 / 小鹿·星象迷 / 云朵·花匠 |
+| ✅ PASS | 随机伙伴：自动走近后开启多句对话 | 豆豆 · 第 1 / 3 句 · 我沿着外圈小路放了一上午风筝，走到哪儿，风就跟到 |
+| ✅ PASS | 伙伴对话：可逐句继续并在最后一句关闭 | 我沿着外圈小路放了一上午 / 小岛变大以后，能跑的地方 / 等它歇够了，我带它去看四 |
+| ✅ PASS | 伙伴对话：靠近后按 E 可再次交谈并轮换台词 | 哇，今天的风正好！快看，我的风筝飞过外圈小路啦！ |
+| ✅ PASS | 跳跃：空格起跳、离地高度与姿态叠加生效并正常落地 | 峰值 0.81，拉伸 1.055，落地 y=0.000，count=1 |
+| ✅ PASS | 主城：W 键移动探索者 | -3.70,7.79 → -3.70,7.17 |
 | ✅ PASS | 角色切换：提供四套 Blender 角色，当前项唯一 |  |
 | ✅ PASS | 角色切换：立即替换为星芽小岛灵并恢复交互 | {"avatar":"sprout","characterId":"sprout","source":"blender","bones":22,"modalClosed":true,"inputEnabled":true,"currentH |
 | ✅ PASS | 学科地图：四张学科卡 |  |
@@ -25,6 +31,7 @@
 | ✅ PASS | 地图前往：探索者自动走进齿轮工坊 |  |
 | ✅ PASS | 学科场景：三个站点（含 3D 出口） |  |
 | ✅ PASS | 学科场景：回到广场入口可交互 |  |
+| ✅ PASS | 数学场景：也有 4 位随机伙伴，且全岛昵称不重复 | 小北·图形设计师 / 乐乐·装箱小能手 / 泡芙·披萨小师傅 / 可可·齿轮小助手 |
 | ✅ PASS | c01：任务板有 3 关 | 汉字积木坊 |
 | ✅ PASS | c01：进入「汉字积木坊」 | 0 / 4 轮 |
 | ✅ PASS | c01：游戏 DOM 面板已渲染 |  |
@@ -112,7 +119,7 @@
 | ✅ PASS | 成长手册：四学科报告 |  |
 | ✅ PASS | 成长手册：统计卡与最近练习 |  |
 | ✅ PASS | 成长手册：显示分数披萨目标进度 | 文 语文 · 字林书院  识字 · 古诗 · 成语  不到 1 分钟 · 完成 0 次练习 形旁表意与拼字 汉字积木坊 · 1–2 年级 0% 探索中 古诗顺序与意象 诗词灯阵 · 3–4 年级 0% |
-| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202612300934.json |
+| ✅ PASS | 导出：文件名与 JSON 格式 | xingya-backup-小探索者-202701020431.json |
 | ✅ PASS | 导出：带 SHA-256 校验与完整数据 |  |
 | ✅ PASS | 导入：校验通过并恢复为新档案 | 1 → 2 |
 | ✅ PASS | 导入：学习进度随备份恢复 | 备份已恢复为新档案“小探索者”。 |
@@ -120,18 +127,22 @@
 | ✅ PASS | 档案切换：回到原档案并关闭弹窗 |  |
 | ✅ PASS | 导出提示：记录最近导出时间 | lastExportAt |
 | ✅ PASS | Service Worker：已激活并接管页面 | {"active":"activated","controller":true} |
-| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:59257/xingya-test/ |
-| ✅ PASS | Service Worker：版本化预缓存完整 | 22 项 / xingya-shell-2ea2adb92ee3 |
+| ✅ PASS | Service Worker：作用域匹配 GitHub Pages 子路径 | http://127.0.0.1:49376/xingya-test/ |
+| ✅ PASS | Service Worker：版本化预缓存完整 | 22 项 / xingya-shell-4def641927df |
 | ✅ PASS | 离线：断网刷新仍从缓存启动 | {"online":false,"bootHidden":true} |
 | ✅ PASS | 离线：本机档案与进度可用 | ["m02-m1"] |
 | ✅ PASS | 离线：无网络也能进入 3D 玩法 |  |
 | ✅ PASS | 移动端创建档案页：无横向溢出 | 390/390 |
 | ✅ PASS | 移动端：移动端点按友好的表单 |  |
-| ✅ PASS | 移动端：触发触摸版引导 | 拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门，或 |
+| ✅ PASS | 移动端：触发触摸版引导 | 拖动左下角的摇杆在广场上走动，点地面也能自动走过去。走到发光的学科门进入 |
 | ✅ PASS | 移动端：区域横幅不遮挡教学卡，消失后引导恢复 | {"ribbonDuring":{"tutorialVisible":false,"ribbonVisible":true,"overlap":0,"tutorialSeen":false},"ribbonAfter":{"tutorial |
 | ✅ PASS | 移动端：显示虚拟摇杆与触摸提示 |  |
+| ✅ PASS | 移动端：显示可点击的跳跃按钮 |  |
 | ✅ PASS | 移动端主城：无横向溢出 | 390/390 |
-| ✅ PASS | 移动端：拖动虚拟摇杆可移动角色 | 0.00,4.90 → 0.00,2.23 |
+| ✅ PASS | 移动端：点击跳跃按钮能起跳并落地 | 峰值 0.81 |
+| ✅ PASS | 移动端：拖动虚拟摇杆可移动角色 | 0.00,8.20 → 0.00,5.94 |
+| ✅ PASS | 移动端：伙伴对话弹窗适配 390 宽屏且按钮可点 | {"sw":390,"iw":390,"cardLeft":10,"cardRight":380,"bubbleWidth":336,"nextHeight":46,"line":"手机小探索者，你来得正好，帮我扶一下灯笼骨架。"} |
+| ✅ PASS | 移动端：伙伴对话可完整读完并关闭 |  |
 | ✅ PASS | 移动端：地图四学科完整列出 |  |
 | ✅ PASS | 移动端学科地图：无横向溢出 | 390/390 |
 | ✅ PASS | 移动端：长弹窗滚动后关闭按钮仍固定可见 | {"scrolled":true,"closeTop":25,"closeBottom":65,"closeRight":365,"cardBottom":834,"vw":390,"vh":844} |
@@ -140,7 +151,7 @@
 | ✅ PASS | 移动端：游戏面板无横向溢出 | {"sw":372,"cw":372} |
 | ✅ PASS | 移动端：完成一轮并进入第二轮 | 1 / 3 轮 |
 | ✅ PASS | 横屏：游戏面板不超出视口且留有 3D 区域 | {"rootTop":189,"rootBottom":384,"topBottom":56,"ih":390,"iw":844,"sw":844} |
-| ✅ PASS | 横屏：主城摇杆与返回按钮可见 |  |
+| ✅ PASS | 横屏：主城摇杆、跳跃与返回按钮可见 |  |
 | ✅ PASS | 移动横屏主城：无横向溢出 | 844/844 |
 | ✅ PASS | 全程无 console.error 或未捕获异常 |  |
 
@@ -165,46 +176,49 @@
 
 - 01-desktop-onboarding.png
 - 02-desktop-hub-tutorial.png
-- 03-desktop-hub.png
-- 04-desktop-character-switch.png
-- 05-desktop-hub-sprout.png
-- 06-desktop-map.png
-- 07-desktop-math-zone.png
-- 08-game-c01.png
-- 09-game-c02.png
-- 10-game-c03.png
-- 11-game-m01.png
-- 12-game-m02.png
-- 13-game-m03.png
-- 14-game-e01.png
-- 15-game-e02.png
-- 16-game-e03.png
-- 17-game-s01.png
-- 18-game-s02.png
-- 19-game-s03.png
-- 20-m02-cut-start.png
-- 21-m02-unequal-feedback.png
-- 22-m02-serve.png
-- 23-m02-four-slices.png
-- 24-m02-result-m1.png
-- 25-m02-compare-start.png
-- 26-m02-compare-taken.png
-- 27-desktop-after-reload.png
-- 28-desktop-handbook.png
-- 29-desktop-after-import.png
-- 30-desktop-offline-hub.png
-- 31-desktop-offline-game.png
-- 32-mobile-onboarding.png
-- 33-mobile-hub-tutorial.png
-- 34-mobile-hub.png
-- 35-mobile-hub-after-joystick.png
-- 36-mobile-map.png
-- 37-mobile-m02-board.png
-- 38-mobile-m02-cut.png
-- 39-mobile-m02-serve.png
-- 40-mobile-m02-round2.png
-- 41-mobile-landscape-game.png
-- 42-mobile-landscape-hub.png
+- 03-desktop-npc-dialogue.png
+- 04-desktop-jump.png
+- 05-desktop-hub.png
+- 06-desktop-character-switch.png
+- 07-desktop-hub-sprout.png
+- 08-desktop-map.png
+- 09-desktop-math-zone.png
+- 10-game-c01.png
+- 11-game-c02.png
+- 12-game-c03.png
+- 13-game-m01.png
+- 14-game-m02.png
+- 15-game-m03.png
+- 16-game-e01.png
+- 17-game-e02.png
+- 18-game-e03.png
+- 19-game-s01.png
+- 20-game-s02.png
+- 21-game-s03.png
+- 22-m02-cut-start.png
+- 23-m02-unequal-feedback.png
+- 24-m02-serve.png
+- 25-m02-four-slices.png
+- 26-m02-result-m1.png
+- 27-m02-compare-start.png
+- 28-m02-compare-taken.png
+- 29-desktop-after-reload.png
+- 30-desktop-handbook.png
+- 31-desktop-after-import.png
+- 32-desktop-offline-hub.png
+- 33-desktop-offline-game.png
+- 34-mobile-onboarding.png
+- 35-mobile-hub-tutorial.png
+- 36-mobile-hub.png
+- 37-mobile-hub-after-joystick.png
+- 38-mobile-npc-dialogue.png
+- 39-mobile-map.png
+- 40-mobile-m02-board.png
+- 41-mobile-m02-cut.png
+- 42-mobile-m02-serve.png
+- 43-mobile-m02-round2.png
+- 44-mobile-landscape-game.png
+- 45-mobile-landscape-hub.png
 
 ## 说明
 

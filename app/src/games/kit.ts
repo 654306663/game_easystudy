@@ -81,6 +81,15 @@ export interface GameSceneOptions {
   shadows?: boolean;
   /** Cartoon (cel-shaded) light balance for MeshToonMaterial worlds. */
   toon?: boolean;
+  /** Camera far plane. Defaults keep the compact mini-game dioramas unchanged. */
+  far?: number;
+  /** Sky dome radius; enlarge together with far/fog for the expanded island. */
+  skyRadius?: number;
+  fogNear?: number;
+  fogFar?: number;
+  /** Half-size of the directional light's shadow frustum. */
+  shadowExtent?: number;
+  shadowFar?: number;
 }
 
 /**
@@ -147,7 +156,7 @@ export function createGameScene(stage: Stage, options: GameSceneOptions = {}): {
   const scene = new THREE.Scene();
   const skyTop = options.skyTop ?? "#9ed9d5";
   const skyBottom = options.skyBottom ?? "#f8ebd2";
-  const camera = new THREE.PerspectiveCamera(options.fov ?? 42, stage.width / stage.height, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(options.fov ?? 42, stage.width / stage.height, 0.1, options.far ?? 160);
   const pos = options.cameraPos ?? [0, 4.2, 9.2];
   const look = options.lookAt ?? [0, 0.9, 0];
   camera.position.set(...pos);
@@ -155,12 +164,12 @@ export function createGameScene(stage: Stage, options: GameSceneOptions = {}): {
 
   const skyTex = makeGradientTexture(skyTop, skyBottom);
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(80, 24, 14),
+    new THREE.SphereGeometry(options.skyRadius ?? 80, 24, 14),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false }),
   );
   sky.frustumCulled = false;
   scene.add(sky);
-  if (options.fog !== false) scene.fog = new THREE.Fog(skyBottom, 34, 88);
+  if (options.fog !== false) scene.fog = new THREE.Fog(skyBottom, options.fogNear ?? 34, options.fogFar ?? 88);
 
   const toon = options.toon === true;
   const hemi = new THREE.HemisphereLight(0xfff6e6, 0x3b6e65, toon ? 0.95 : 1.55);
@@ -174,12 +183,13 @@ export function createGameScene(stage: Stage, options: GameSceneOptions = {}): {
     keyLight.castShadow = true;
     const size = stage.shadowMapSize();
     keyLight.shadow.mapSize.set(size, size);
-    keyLight.shadow.camera.left = -12;
-    keyLight.shadow.camera.right = 12;
-    keyLight.shadow.camera.top = 12;
-    keyLight.shadow.camera.bottom = -12;
+    const shadowExtent = options.shadowExtent ?? 12;
+    keyLight.shadow.camera.left = -shadowExtent;
+    keyLight.shadow.camera.right = shadowExtent;
+    keyLight.shadow.camera.top = shadowExtent;
+    keyLight.shadow.camera.bottom = -shadowExtent;
     keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 40;
+    keyLight.shadow.camera.far = options.shadowFar ?? 40;
     keyLight.shadow.bias = -0.0008;
     keyLight.shadow.normalBias = 0.025;
   }

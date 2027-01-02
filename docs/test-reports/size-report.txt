@@ -1,24 +1,24 @@
 星芽岛 · 构建体积与资源策略报告
 ====================================================
 构建目录: dist/（相对 app/；由 npm run build 生成）
-文件数: 25 · 原始 5496.9 KiB · gzip 2811.6 KiB
-首屏 (HTML+JS+CSS+manifest): 原始 1261.3 KiB · gzip 359.9 KiB
-最大文件: assets/index-DOdZSWbn.js (1183.4 KiB)
+文件数: 25 · 原始 5539.4 KiB · gzip 2830.0 KiB
+首屏 (HTML+JS+CSS+manifest): 原始 1303.8 KiB · gzip 378.3 KiB
+最大文件: assets/index-RYhulFfq.js (1221.4 KiB)
 预缓存条目: 22 · 视频 0 · 音频 0 · 字体 0
 
 按类型:
   (none)      1 个 · 原始      0.0 KiB · gzip 0.0 KiB
-  .css        1 个 · 原始     67.0 KiB · gzip 13.4 KiB
+  .css        1 个 · 原始     71.1 KiB · gzip 14.2 KiB
   .glb        4 个 · 原始   2768.4 KiB · gzip 989.7 KiB
-  .html       1 个 · 原始     10.0 KiB · gzip 3.8 KiB
-  .js         2 个 · 原始   1187.0 KiB · gzip 343.7 KiB
+  .html       1 个 · 原始     10.4 KiB · gzip 3.8 KiB
+  .js         2 个 · 原始   1225.0 KiB · gzip 361.3 KiB
   .json       1 个 · 原始      0.8 KiB · gzip 0.3 KiB
   .png       13 个 · 原始   1461.3 KiB · gzip 1459.7 KiB
   .svg        1 个 · 原始      1.4 KiB · gzip 0.6 KiB
   .webmanifest  1 个 · 原始      0.9 KiB · gzip 0.5 KiB
 
 逐文件:
-  assets/index-DOdZSWbn.js                    1183.4 KiB  gzip   342.3 KiB
+  assets/index-RYhulFfq.js                    1221.4 KiB  gzip   359.8 KiB
   models/characters/fox.glb                    793.7 KiB  gzip   269.2 KiB
   models/characters/story.glb                  670.1 KiB  gzip   245.5 KiB
   models/characters/explorer.glb               667.1 KiB  gzip   240.8 KiB
@@ -31,12 +31,12 @@
   characters/fox-face.png                      112.0 KiB  gzip   112.0 KiB
   characters/story-face.png                    104.9 KiB  gzip   104.8 KiB
   characters/sprout-face.png                   103.9 KiB  gzip   103.9 KiB
-  assets/style-DW3ccQdu.css                     67.0 KiB  gzip    13.4 KiB
+  assets/style-Biy_ILTR.css                     71.1 KiB  gzip    14.2 KiB
   icons/maskable-512.png                        60.2 KiB  gzip    59.9 KiB
   icons/icon-512.png                            55.7 KiB  gzip    55.6 KiB
   icons/icon-192.png                            22.0 KiB  gzip    22.1 KiB
   icons/apple-touch-icon.png                    20.6 KiB  gzip    20.6 KiB
-  index.html                                    10.0 KiB  gzip     3.8 KiB
+  index.html                                    10.4 KiB  gzip     3.8 KiB
   icons/icon-64.png                              5.9 KiB  gzip     6.0 KiB
   sw.js                                          3.6 KiB  gzip     1.5 KiB
   icons/logo.svg                                 1.4 KiB  gzip     0.6 KiB
@@ -45,10 +45,10 @@
   .nojekyll                                      0.0 KiB  gzip     0.0 KiB
 
 检查项:
-  PASS  首屏 gzip ≤ 4.0 MiB  [359.9 KiB]
-  PASS  全量 gzip ≤ 24.0 MiB  [2811.6 KiB]
-  PASS  预缓存原始字节 ≤ 32.0 MiB  [5496.9 KiB]
-  PASS  单文件 ≤ 4.5 MiB  [1183.4 KiB]
+  PASS  首屏 gzip ≤ 4.0 MiB  [378.3 KiB]
+  PASS  全量 gzip ≤ 24.0 MiB  [2830.0 KiB]
+  PASS  预缓存原始字节 ≤ 32.0 MiB  [5539.4 KiB]
+  PASS  单文件 ≤ 4.5 MiB  [1221.4 KiB]
   PASS  无视频文件  [0]
   PASS  无音频/字体等媒体下载  [0]
   PASS  无 source map  [0]

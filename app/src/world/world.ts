@@ -35,14 +35,26 @@ import {
   createPagoda,
   makeStarTree,
 } from "./art";
-import type { Explorer } from "./character";
+import { createExplorer, type Explorer, type ExplorerJump } from "./character";
 import { createCharacterExplorer } from "./characterModel";
+import { NpcDirector, type NpcSpawn, type NpcZone } from "./npcs";
 
 export interface WorldNearby {
-  kind: "subject" | "station" | "hub";
+  kind: "subject" | "station" | "hub" | "npc";
   id: string;
   title: string;
   action: string;
+}
+
+/** Everything the dialogue modal needs for one conversation turn. */
+export interface NpcTalkInfo {
+  id: string;
+  name: string;
+  role: string;
+  glyph: string;
+  accent: string;
+  zone: NpcZone;
+  lines: string[];
 }
 
 export interface WorldCallbacks {
@@ -51,6 +63,7 @@ export interface WorldCallbacks {
   onEnterStation(templateId: string): void;
   onReturnHub(): void;
   onStateDirty(): void;
+  onTalkNpc(npc: NpcTalkInfo): void;
 }
 
 export interface WorldSnapshot {
@@ -76,24 +89,50 @@ interface Obstacle {
   r: number;
 }
 
+interface NpcActor {
+  spawn: NpcSpawn;
+  root: THREE.Group;
+  explorer: Explorer;
+  marker: THREE.Mesh;
+  halo: THREE.Mesh;
+  talkCount: number;
+  phase: number;
+  baseFacing: number;
+}
+
 const TAU = Math.PI * 2;
-const WALK_RADIUS = 11.85;
+/** The island's linear size is doubled: 2 × the original 12.9-unit radius. */
+export const ISLAND_RADIUS = 25.8;
+export const ISLAND_WALK_RADIUS = 24.75;
+const WALK_RADIUS = ISLAND_WALK_RADIUS;
+const JUMP_SPEED = 5.6;
+const JUMP_GRAVITY = 16.5;
+const JUMP_AIR_TIME = (2 * JUMP_SPEED) / JUMP_GRAVITY;
+// The spokes start on the inner promenade and meet the outer loop edging.
+const TRAIL_SPOKE_START = ISLAND_RADIUS * 0.53 + 0.78;
+const TRAIL_SPOKE_END = ISLAND_RADIUS * 0.805 + 0.1;
 const HUB_GATES: { subject: SubjectId; x: number; z: number }[] = [
-  { subject: "chinese", x: -5.8, z: -2.6 },
-  { subject: "science", x: -3.9, z: -6.4 },
-  { subject: "math", x: 3.9, z: -6.4 },
-  { subject: "english", x: 5.8, z: -2.6 },
+  { subject: "chinese", x: -8.0, z: -5.2 },
+  { subject: "science", x: -5.9, z: -10.7 },
+  { subject: "math", x: 5.9, z: -10.7 },
+  { subject: "english", x: 8.0, z: -5.2 },
 ];
 const ZONE_STATIONS: [number, number][] = [
-  [-4.6, -5.2],
-  [0, -7.6],
-  [4.6, -5.2],
+  [-7.2, -8.2],
+  [0, -12.4],
+  [7.2, -8.2],
 ];
-const ZONE_RETURN = { x: -8.7, z: 7.0 };
-const ZONE_SPAWN = { x: 0, z: 4.9, facing: Math.PI };
-const HUB_SPAWN = { x: 0, z: 4.9, facing: Math.PI };
-const HUB_OBSTACLE: Obstacle = { x: 0, z: -1.9, r: 2.0 };
-const ZONE_OBSTACLE: Obstacle = { x: 0, z: -0.2, r: 2.25 };
+const ZONE_RETURN = { x: -13.8, z: 10.6 };
+const ZONE_SPAWN = { x: 0, z: 8.2, facing: Math.PI };
+const HUB_SPAWN = { x: 0, z: 8.2, facing: Math.PI };
+const HUB_OBSTACLE: Obstacle = { x: 0, z: -2.6, r: 2.35 };
+const ZONE_OBSTACLE: Obstacle = { x: 0, z: 0, r: 2.35 };
+const ZONE_LANDMARKS: Record<SubjectId, { x: number; z: number; guard: number }> = {
+  chinese: { x: 0, z: -17.0, guard: 5.1 },
+  math: { x: 0, z: -16.6, guard: 5.1 },
+  english: { x: 14.8, z: -3.6, guard: 4.1 },
+  science: { x: 0, z: -16.8, guard: 5.1 },
+};
 
 function vector2(x: number, z: number): { x: number; z: number } {
   return { x, z };
@@ -217,6 +256,16 @@ export class WorldEngine {
   private elapsed = 0;
   private lastDirty = 0;
   private obstacle: Obstacle = HUB_OBSTACLE;
+  private jumpActive = false;
+  private jumpHeight = 0;
+  private jumpVelocity = 0;
+  private jumpTime = 0;
+  private jumpPhase = 0;
+  private jumpLanding = 0;
+  private jumpCount = 0;
+  private npcs: NpcActor[] = [];
+  private activeNpcSpawns: NpcSpawn[] = [];
+  private readonly npcDirector: NpcDirector;
   private keys = new Set<string>();
   private pointer: { id: number | null; x: number; y: number; lastX: number; lastY: number; dragging: boolean; downAt: number; type: string } = {
     id: null,
@@ -243,6 +292,10 @@ export class WorldEngine {
     this.canvas = stage.canvas;
     this.joystickEl = document.getElementById("joystick");
     this.joystickKnob = document.getElementById("joystick-knob");
+    // `?npcSeed=123` makes a session's random villagers reproducible for QA.
+    const seedParam = new URLSearchParams(window.location.search).get("npcSeed");
+    const seed = seedParam !== null && seedParam.trim() !== "" && Number.isFinite(Number(seedParam)) ? Number(seedParam) : undefined;
+    this.npcDirector = new NpcDirector(seed);
     this.bindInputs();
   }
 
@@ -285,6 +338,51 @@ export class WorldEngine {
     return { sceneId: this.currentZone, position: { x: this.pos.x, z: this.pos.y }, facing: this.facing };
   }
 
+  getWorldMetrics(): { zone: ZoneId; islandRadius: number; walkRadius: number; npcCount: number } {
+    return { zone: this.currentZone, islandRadius: ISLAND_RADIUS, walkRadius: WALK_RADIUS, npcCount: this.npcs.length };
+  }
+
+  getNpcInfo(): { id: string; name: string; role: string; glyph: string; x: number; z: number; zone: NpcZone }[] {
+    return this.npcs.map(({ spawn }) => ({
+      id: spawn.id,
+      name: spawn.name,
+      role: spawn.role,
+      glyph: spawn.glyph,
+      x: spawn.x,
+      z: spawn.z,
+      zone: spawn.zone,
+    }));
+  }
+
+  getJumpState(): { active: boolean; height: number; phase: number; landing: number; count: number } {
+    return { active: this.jumpActive, height: this.jumpHeight, phase: this.jumpPhase, landing: this.jumpLanding, count: this.jumpCount };
+  }
+
+  /** Space / the on-screen jump button call this. Air time is ~0.68 s. */
+  jump(): void {
+    if (!this.inputEnabled || this.jumpActive || !this.explorer) return;
+    this.jumpActive = true;
+    this.jumpHeight = 0;
+    this.jumpVelocity = JUMP_SPEED;
+    this.jumpTime = 0;
+    this.jumpPhase = 0;
+    this.jumpLanding = 0;
+    this.jumpCount += 1;
+  }
+
+  private resetJump(): void {
+    this.jumpActive = false;
+    this.jumpHeight = 0;
+    this.jumpVelocity = 0;
+    this.jumpTime = 0;
+    this.jumpPhase = 0;
+    this.jumpLanding = 0;
+  }
+
+  private jumpInfo(): ExplorerJump {
+    return { height: this.jumpHeight, phase: this.jumpPhase, landing: this.jumpLanding };
+  }
+
   /** Restore the world at a saved zone and optional position. */
   restore(sceneId: ZoneId, position?: { x: number; z: number }, facing?: number): void {
     const zone: ZoneId = ["hub", "chinese", "math", "english", "science"].includes(sceneId) ? sceneId : "hub";
@@ -295,6 +393,7 @@ export class WorldEngine {
   enterHub(opts: { position?: { x: number; z: number }; facing?: number } = {}): void {
     this.currentZone = "hub";
     this.buildScene("hub");
+    this.resetJump();
     const obstacle = HUB_OBSTACLE;
     const spawn = opts.position ?? vector2(HUB_SPAWN.x, HUB_SPAWN.z);
     const safe = clampToIsland(spawn.x, spawn.z, obstacle, WALK_RADIUS - 0.3);
@@ -313,6 +412,7 @@ export class WorldEngine {
   enterZone(subject: SubjectId, opts: { position?: { x: number; z: number }; facing?: number } = {}): void {
     this.currentZone = subject;
     this.buildScene(subject);
+    this.resetJump();
     const spawn = opts.position ?? vector2(ZONE_SPAWN.x, ZONE_SPAWN.z);
     const safe = clampToIsland(spawn.x, spawn.z, ZONE_OBSTACLE, WALK_RADIUS - 0.3);
     this.pos.set(safe.x, safe.z);
@@ -347,6 +447,13 @@ export class WorldEngine {
     if (t) this.goToInteractable(t);
   }
 
+  /** Auto-walk to a villager and open the conversation (used by tests/QA). */
+  goToNpc(id: string): void {
+    if (!this.inputEnabled) return;
+    const t = this.interactables.find((i) => i.kind === "npc" && i.id === id);
+    if (t) this.goToInteractable(t);
+  }
+
   interact(): void {
     if (!this.inputEnabled) return;
     if (this.pendingTarget) {
@@ -361,9 +468,10 @@ export class WorldEngine {
     this.elapsed = elapsed;
     const fixedDt = Math.min(dt, 0.05);
     this.updateMovement(fixedDt);
-    this.explorer.root.position.set(this.pos.x, 0, this.pos.y);
+    this.updateJump(fixedDt);
+    this.explorer.root.position.set(this.pos.x, this.jumpHeight, this.pos.y);
     this.explorer.root.rotation.y = this.facing;
-    this.explorer.update(fixedDt, elapsed, this.moving, this.speed);
+    this.explorer.update(fixedDt, elapsed, this.moving, this.speed, this.jumpInfo());
     for (const fn of this.animators) fn(elapsed, fixedDt);
     this.updateNearby();
     this.updateCamera(fixedDt);
@@ -372,7 +480,7 @@ export class WorldEngine {
   resize(width: number, height: number): void {
     if (!this.camera) return;
     this.camera.aspect = width / height;
-    this.camera.fov = this.camera.aspect < 0.74 ? 55 : this.camera.aspect < 1.02 ? 50 : 46;
+    this.camera.fov = this.camera.aspect < 0.74 ? 58 : this.camera.aspect < 1.02 ? 50 : 46;
     this.camera.updateProjectionMatrix();
     this.camSnap = true;
   }
@@ -401,10 +509,22 @@ export class WorldEngine {
         ev.preventDefault();
         return;
       }
-      if (code === "KeyE" || code === "Enter") {
+      if (code === "KeyE") {
+        ev.preventDefault();
+        this.interact();
+        return;
+      }
+      if (code === "Enter") {
         if (isButtonTarget(ev.target)) return;
         ev.preventDefault();
         this.interact();
+        return;
+      }
+      if (code === "Space") {
+        // Space is the global jump key in the world (including after a HUD or
+        // tutorial button was clicked); Enter still activates focused buttons.
+        ev.preventDefault();
+        if (!ev.repeat) this.jump();
         return;
       }
       if (this.currentZone !== "hub" && ["Digit1", "Digit2", "Digit3"].includes(code)) {
@@ -572,6 +692,22 @@ export class WorldEngine {
   // Movement and interaction
   // -------------------------------------------------------------------------
 
+  private updateJump(dt: number): void {
+    if (this.jumpLanding > 0) this.jumpLanding = Math.max(0, this.jumpLanding - dt / 0.16);
+    if (!this.jumpActive) return;
+    this.jumpTime += dt;
+    this.jumpVelocity -= JUMP_GRAVITY * dt;
+    this.jumpHeight += this.jumpVelocity * dt;
+    this.jumpPhase = Math.min(1, this.jumpTime / JUMP_AIR_TIME);
+    if (this.jumpHeight <= 0) {
+      this.jumpHeight = 0;
+      this.jumpActive = false;
+      this.jumpVelocity = 0;
+      this.jumpPhase = 0;
+      this.jumpLanding = 1;
+    }
+  }
+
   private updateMovement(dt: number): void {
     let mf = 0;
     let mr = 0;
@@ -670,9 +806,30 @@ export class WorldEngine {
       this.callbacks.onEnterSubject(target.id as SubjectId);
     } else if (target.kind === "station") {
       this.callbacks.onEnterStation(target.id);
-    } else {
+    } else if (target.kind === "hub") {
       this.callbacks.onReturnHub();
+    } else {
+      const actor = this.npcs.find((n) => n.spawn.id === target.id);
+      if (actor) this.talkToNpc(actor);
     }
+  }
+
+  private talkToNpc(actor: NpcActor): void {
+    const playerName = this.profile?.name || "小探索者";
+    const conversations = actor.spawn.conversations;
+    if (!conversations.length) return;
+    const lines = conversations[actor.talkCount % conversations.length].map((line) => line.replaceAll("{player}", playerName));
+    actor.talkCount += 1;
+    actor.root.rotation.y = Math.atan2(this.pos.x - actor.spawn.x, this.pos.y - actor.spawn.z);
+    this.callbacks.onTalkNpc({
+      id: actor.spawn.id,
+      name: actor.spawn.name,
+      role: actor.spawn.role,
+      glyph: actor.spawn.glyph,
+      accent: actor.spawn.accent,
+      zone: actor.spawn.zone,
+      lines,
+    });
   }
 
   private distanceToInteract(t: Interactable): number {
@@ -713,20 +870,20 @@ export class WorldEngine {
     let lookAhead: number;
     let lookY: number;
     if (aspect < 0.74) {
-      targetDist = inZone ? 15.5 : 19.5;
-      targetHeight = inZone ? 10.2 : 12.2;
-      lookAhead = inZone ? 1.0 : 0.8;
-      lookY = 1.6;
-    } else if (aspect < 1.02) {
-      targetDist = inZone ? 13.6 : 15.0;
-      targetHeight = inZone ? 9.2 : 9.8;
-      lookAhead = 1.2;
+      targetDist = inZone ? 23.2 : 26.4;
+      targetHeight = inZone ? 14.6 : 16.2;
+      lookAhead = inZone ? 1.2 : 1.0;
       lookY = 1.8;
+    } else if (aspect < 1.02) {
+      targetDist = inZone ? 18.2 : 20.5;
+      targetHeight = inZone ? 11.8 : 12.8;
+      lookAhead = 1.4;
+      lookY = 1.9;
     } else {
-      targetDist = 10.8;
-      targetHeight = 6.2;
-      lookAhead = 1.5;
-      lookY = 2.0;
+      targetDist = 15.0;
+      targetHeight = 8.5;
+      lookAhead = 2.0;
+      lookY = 2.35;
     }
     this.camDist = this.camSnap ? targetDist : this.camDist + (targetDist - this.camDist) * (1 - Math.exp(-4 * dt));
     this.camHeight = this.camSnap ? targetHeight : this.camHeight + (targetHeight - this.camHeight) * (1 - Math.exp(-4 * dt));
@@ -756,9 +913,9 @@ export class WorldEngine {
 
   private syncExplorerImmediate(): void {
     if (!this.explorer) return;
-    this.explorer.root.position.set(this.pos.x, 0, this.pos.y);
+    this.explorer.root.position.set(this.pos.x, this.jumpHeight, this.pos.y);
     this.explorer.root.rotation.y = this.facing;
-    this.explorer.update(0, this.elapsed, false, 0);
+    this.explorer.update(0, this.elapsed, false, 0, this.jumpInfo());
     this.updateCamera(0.016);
   }
 
@@ -774,6 +931,8 @@ export class WorldEngine {
     this.animators = [];
     this.interactables = [];
     this.clickTargets = [];
+    this.npcs = [];
+    this.activeNpcSpawns = [];
     this.nearby = null;
     this.explorer = null;
     this.mats = null;
@@ -796,29 +955,36 @@ export class WorldEngine {
       skyBottom: theme.skyBottom,
       shadows: true,
       toon: true,
+      far: 340,
+      skyRadius: 190,
+      fogNear: 64,
+      fogFar: 192,
+      shadowExtent: 27,
+      shadowFar: 72,
     });
     this.scene = scene;
     this.camera = camera;
     this.keyLight = keyLight;
     this.mats = new MatBank();
-    addIslandBase(scene, this.mats, theme, this.animators);
-    addDistantIslets(scene, this.mats, theme);
-    addWaterLilies(scene, this.mats, 16.2, 7.5, 5);
-    addWaterLilies(scene, this.mats, -16.0, -8.6, 4);
-    addWaterLilies(scene, this.mats, 15.4, -11.0, 3);
-    addWaterLilies(scene, this.mats, 11.6, -12.7, 4);
-    addWaterLilies(scene, this.mats, -14.3, -4.8, 3);
-    addWaterLilies(scene, this.mats, 8.2, -18.2, 4);
+    this.activeNpcSpawns = this.npcDirector.rosterFor(zone);
+    addIslandBase(scene, this.mats, theme, this.animators, { radius: ISLAND_RADIUS, waterRadius: 150 });
+    addDistantIslets(scene, this.mats, theme, 1.95);
+    addWaterLilies(scene, this.mats, 32.4, 15.0, 5);
+    addWaterLilies(scene, this.mats, -32.0, -17.2, 4);
+    addWaterLilies(scene, this.mats, 30.8, -22.0, 4);
+    addWaterLilies(scene, this.mats, 23.2, -27.0, 4);
+    addWaterLilies(scene, this.mats, -28.6, -9.6, 4);
+    addWaterLilies(scene, this.mats, 16.4, -36.6, 4);
     // Cartoon sun low on the horizon
     const sun = new THREE.Mesh(
-      new THREE.CircleGeometry(6.2, 40),
+      new THREE.CircleGeometry(9.0, 40),
       new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.9, fog: false, depthWrite: false, toneMapped: false }),
     );
-    sun.position.set(-34, 27, -60);
+    sun.position.set(-58, 46, -105);
     sun.lookAt(0, 2, 0);
     scene.add(sun);
     const sunHalo = new THREE.Mesh(
-      new THREE.CircleGeometry(10.5, 36),
+      new THREE.CircleGeometry(15.2, 36),
       new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.22, fog: false, depthWrite: false, toneMapped: false }),
     );
     sunHalo.position.copy(sun.position).multiplyScalar(0.99);
@@ -829,6 +995,7 @@ export class WorldEngine {
     scene.add(this.explorer.root);
     if (zone === "hub") this.buildHub(theme);
     else this.buildZone(theme, zone);
+    this.spawnNpcs();
   }
 
   private register(target: Interactable, root: THREE.Object3D): void {
@@ -899,10 +1066,201 @@ export class WorldEngine {
     return { group, color, accent, badge, title };
   }
 
+  private spawnNpcs(): void {
+    const scene = this.scene!;
+    const mats = this.mats!;
+    this.activeNpcSpawns.forEach((spawn, index) => {
+      const explorer = createExplorer(spawn.outfit, spawn.hat);
+      const root = explorer.root;
+      root.name = `villager-${spawn.id}`;
+      root.position.set(spawn.x, 0, spawn.z);
+      const baseFacing = Math.atan2(-spawn.x, -spawn.z);
+      root.rotation.y = baseFacing;
+      explorer.model.name = `npc-model-${spawn.id}`;
+
+      addLabel(
+        root,
+        `${spawn.name} · ${spawn.role}`,
+        {
+          bg: "#FFF9EC",
+          borderColor: spawn.accent,
+          borderWidth: 4,
+          color: "#173B37",
+          height: 0.38,
+          paddingX: 24,
+          paddingY: 12,
+          radius: 24,
+          fontPx: 56,
+        },
+        0,
+        2.82,
+        0,
+      );
+      const marker = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.12, 0),
+        mats.std(spawn.accent, { emissive: spawn.accent, emissiveIntensity: 0.65 }),
+      );
+      marker.name = "npc-marker";
+      marker.position.set(0, 3.28, 0);
+      marker.castShadow = false;
+      root.add(marker);
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.78, 28),
+        new THREE.MeshBasicMaterial({ color: spawn.accent, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      halo.name = "npc-halo";
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 0.04;
+      halo.renderOrder = 1;
+      root.add(halo);
+      scene.add(root);
+
+      const approach = approachPoint(spawn.x, spawn.z, 0, 0, 2.15);
+      this.register(
+        {
+          kind: "npc",
+          id: spawn.id,
+          title: `${spawn.name} · ${spawn.role}`,
+          action: "聊聊",
+          pos: vector2(spawn.x, spawn.z),
+          approach,
+          object: root,
+          color: spawn.accent,
+        },
+        root,
+      );
+      const actor: NpcActor = {
+        spawn,
+        root,
+        explorer,
+        marker,
+        halo,
+        talkCount: 0,
+        phase: index * 1.37 + spawn.x * 0.11,
+        baseFacing,
+      };
+      this.npcs.push(actor);
+      this.animators.push((t, dt) => {
+        const d = Math.hypot(this.pos.x - spawn.x, this.pos.y - spawn.z);
+        const toward = Math.atan2(this.pos.x - spawn.x, this.pos.y - spawn.z);
+        const targetFacing = d < 6.2 ? toward : actor.baseFacing;
+        const turn = d < 6.2 ? 7 : 2.4;
+        actor.root.rotation.y = lerpAngle(actor.root.rotation.y, targetFacing, 1 - Math.exp(-turn * Math.max(0.001, dt)));
+        explorer.update(dt, t + actor.phase, false, 0);
+        marker.position.y = 3.28 + Math.sin(t * 2.2 + actor.phase) * 0.09;
+        marker.rotation.y = t * 1.1;
+        (halo.material as THREE.MeshBasicMaterial).opacity = 0.24 + Math.sin(t * 2.1 + actor.phase) * 0.08 + (d < 3.2 ? 0.1 : 0);
+      });
+    });
+  }
+
+  private addOuterSpokes(theme: Theme, includeNorth = true): void {
+    const scene = this.scene!;
+    const mats = this.mats!;
+    const dirs: [number, number][] = includeNorth
+      ? [
+          [0, -1],
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ]
+      : [
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ];
+    for (const [dx, dz] of dirs) {
+      addPath(scene, mats, theme, [dx * TRAIL_SPOKE_START, dz * TRAIL_SPOKE_START], [dx * TRAIL_SPOKE_END, dz * TRAIL_SPOKE_END], 1.2);
+    }
+  }
+
+  /**
+   * Fill the new outer ring with a deterministic mix of trees, bushes, rocks,
+   * mushrooms, lanterns and flower beds. Everything is kept clear of paths,
+   * landmarks, interactables and the randomly placed villagers so the larger
+   * island still reads as an open, walkable space.
+   */
+  private dressOuterIsland(theme: Theme, zone: ZoneId, landmark?: { x: number; z: number; guard: number }): void {
+    const scene = this.scene!;
+    const mats = this.mats!;
+    let state = (theme.cloudSeed * 7349 + (zone === "hub" ? 3 : zone.length * 131)) >>> 0 || 1;
+    const rnd = (): number => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+    const placed: { x: number; z: number; gap: number }[] = [];
+    const blocked: { x: number; z: number }[] = this.interactables.map((i) => ({ x: i.pos.x, z: i.pos.z }));
+    for (const n of this.activeNpcSpawns) blocked.push({ x: n.x, z: n.z });
+    if (zone !== "hub") blocked.push({ x: ZONE_RETURN.x * 0.88, z: ZONE_RETURN.z * 0.88 });
+
+    const canPlace = (x: number, z: number, gap: number): boolean => {
+      const r = Math.hypot(x, z);
+      if (r < 15.35 || r > ISLAND_RADIUS - 1.8) return false;
+      // Leave the outer loop and its cardinal spokes unobstructed.
+      if (r > 20.0 && r < 22.1) return false;
+      if (Math.abs(x) < 2.4 || Math.abs(z) < 2.4) return false;
+      if (landmark && Math.hypot(x - landmark.x, z - landmark.z) < landmark.guard + gap) return false;
+      if (blocked.some((b) => Math.hypot(x - b.x, z - b.z) < 2.4 + gap)) return false;
+      if (placed.some((p) => Math.hypot(x - p.x, z - p.z) < p.gap + gap)) return false;
+      return true;
+    };
+    const findSpot = (minR: number, maxR: number, gap: number): { x: number; z: number } | null => {
+      for (let attempt = 0; attempt < 120; attempt++) {
+        const angle = rnd() * TAU;
+        const radius = Math.sqrt(minR * minR + rnd() * (maxR * maxR - minR * minR));
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        if (canPlace(x, z, gap)) return { x, z };
+      }
+      return null;
+    };
+    const leafPine = zone === "chinese" ? "#6C9A67" : zone === "math" ? "#7B9A5D" : "#4B9570";
+    const leafRound = theme.foliage[1] ?? "#5EA977";
+    const plantTree = (minR: number, maxR: number, gap: number): void => {
+      const spot = findSpot(minR, maxR, gap);
+      if (!spot) return;
+      placed.push({ ...spot, gap });
+      const kind = rnd();
+      const scale = 0.78 + rnd() * 0.28;
+      if (kind < 0.34) addPine(scene, mats, spot.x, spot.z, scale, leafPine);
+      else if (kind < 0.7) addRoundTree(scene, mats, spot.x, spot.z, scale, leafRound);
+      else addGinkgo(scene, mats, spot.x, spot.z, scale, "#E2AE4B");
+    };
+    const plantSmall = (minR: number, maxR: number, gap: number): void => {
+      const spot = findSpot(minR, maxR, gap);
+      if (!spot) return;
+      placed.push({ ...spot, gap });
+      const kind = rnd();
+      if (kind < 0.25) {
+        addBush(scene, mats, spot.x, spot.z, 0.7 + rnd() * 0.35, theme.foliage[1] ?? "#6BAB78");
+      } else if (kind < 0.47) {
+        addRock(scene, mats, spot.x, spot.z, 0.65 + rnd() * 0.45, theme.rock);
+      } else if (kind < 0.67) {
+        const count = 2 + Math.floor(rnd() * 3);
+        for (let j = 0; j < count; j++) {
+          const angle = rnd() * TAU;
+          const spread = 0.25 + rnd() * 0.45;
+          addMushroom(scene, mats, spot.x + Math.cos(angle) * spread, spot.z + Math.sin(angle) * spread, 0.65 + rnd() * 0.45);
+        }
+      } else if (kind < 0.82) {
+        addStoneLantern(scene, mats, spot.x, spot.z, 0.68 + rnd() * 0.2);
+      } else {
+        addGardenCluster(scene, mats, spot.x, spot.z, 5 + Math.floor(rnd() * 3), 100 + Math.floor(rnd() * 900));
+      }
+    };
+
+    for (let i = 0; i < 9; i++) plantTree(22.15, ISLAND_RADIUS - 1.95, 2.0);
+    for (let i = 0; i < 5; i++) plantTree(15.55, 19.75, 2.0);
+    for (let i = 0; i < 5; i++) plantSmall(22.1, ISLAND_RADIUS - 1.85, 0.95);
+    for (let i = 0; i < 7; i++) plantSmall(15.45, 19.8, 0.95);
+  }
+
   private buildHub(theme: Theme): void {
     const scene = this.scene!;
     const mats = this.mats!;
-    addPath(scene, mats, theme, [0, 0.9], [0, -10.4], 1.7);
+    this.addOuterSpokes(theme, true);
+    addPath(scene, mats, theme, [0, 8.8], [0, 0.9], 1.7);
+    addPath(scene, mats, theme, [0, 0.9], [0, -11.4], 1.7);
     // portals
     for (const g of HUB_GATES) {
       addPath(scene, mats, theme, [0, 0.9], [g.x * 0.86, g.z * 0.86], 1.55);
@@ -927,50 +1285,51 @@ export class WorldEngine {
         vis.group,
       );
     }
-    // central star tree (compact enough that all four gates stay visible)
+    // Central star tree, now framing a larger arrival plaza.
     const starTree = makeStarTree(scene, mats, this.animators, HUB_OBSTACLE.x, HUB_OBSTACLE.z);
-    starTree.scale.setScalar(0.62);
-    // trees and greenery (kept clear of gates and the central plaza)
-    addPine(scene, mats, -7.7, 3.9, 0.82, "#4B9570");
-    addRoundTree(scene, mats, 7.8, 3.8, 0.84, "#5EA977");
-    addGinkgo(scene, mats, -9.7, -3.2, 0.86);
-    addRoundTree(scene, mats, 9.6, -3.1, 0.8, "#69B07A");
-    addPine(scene, mats, -8.9, 7.6, 0.72, "#4E9B76");
-    addRoundTree(scene, mats, 8.9, 7.5, 0.72, "#66AC79");
-    addGinkgo(scene, mats, -10.1, 1.9, 0.78);
-    addPine(scene, mats, 10.0, 3.4, 0.66, "#4B9570");
-    addRoundTree(scene, mats, 0, -9.8, 0.76, "#62A879");
-    addBush(scene, mats, -8.2, -4.9, 0.85, "#6EAF7D");
-    addBush(scene, mats, 5.0, 4.3, 0.8, "#6BA97B");
-    addBush(scene, mats, -9.9, -1.0, 0.9, "#77B184");
-    addBush(scene, mats, 6.9, -8.4, 0.7, "#6EAD7D");
-    addBush(scene, mats, 8.6, -5.0, 0.75, "#6EAD7D");
-    addRock(scene, mats, 7.6, 2.2, 0.9, "#B5B7A3");
-    addRock(scene, mats, -7.0, 5.4, 0.7, "#B8B6A5");
-    addRock(scene, mats, 5.7, -9.2, 0.65, "#B7B7A3");
-    addMushroom(scene, mats, -2.8, 3.7, 0.9);
-    addMushroom(scene, mats, 3.0, 3.9, 0.7);
-    addMushroom(scene, mats, 4.7, -3.5, 0.6);
-    addStoneLantern(scene, mats, -5.7, 2.4, 0.74);
-    addStoneLantern(scene, mats, 2.6, 4.9, 0.68);
-    addGardenCluster(scene, mats, -7.0, 5.9, 6, 11);
-    addGardenCluster(scene, mats, 7.3, 3.2, 6, 7);
-    addGardenCluster(scene, mats, 0.4, 8.7, 5, 19);
-    addGardenCluster(scene, mats, -8.4, -4.2, 5, 23);
-    addGardenCluster(scene, mats, 8.6, -3.6, 4, 29);
-    // soft flower beds
-    addGardenCluster(scene, mats, -8.9, 5.2, 3, 5, ["#F4A28E", "#F7E7B6"]);
-    addFireflies(scene, [0, -1.6], 8.8, 22, "#FFDFA0", this.animators);
+    starTree.scale.setScalar(0.74);
+    // Inner grove, kept clear of gates, paths, the spawn and the fixed greeters.
+    addPine(scene, mats, -12.4, 5.9, 0.84, "#4B9570");
+    addRoundTree(scene, mats, 12.4, 5.8, 0.84, "#5EA977");
+    addGinkgo(scene, mats, -12.8, -2.8, 0.9);
+    addRoundTree(scene, mats, 12.7, -3.0, 0.84, "#69B07A");
+    addPine(scene, mats, -13.0, 2.0, 0.72, "#4E9B76");
+    addRoundTree(scene, mats, 13.0, 2.2, 0.74, "#66AC79");
+    addRoundTree(scene, mats, -10.4, 8.6, 0.72, "#66AC79");
+    addRoundTree(scene, mats, 10.4, 8.7, 0.72, "#66AC79");
+    addBush(scene, mats, -11.8, 10.8, 0.85, "#6EAF7D");
+    addBush(scene, mats, 11.8, 10.9, 0.82, "#6EAD7D");
+    addBush(scene, mats, -6.8, 12.4, 0.72, "#6BA97B");
+    addBush(scene, mats, 6.9, 12.5, 0.72, "#6BA97B");
+    addBush(scene, mats, -12.9, 7.4, 0.78, "#77B184");
+    addBush(scene, mats, 12.9, 7.5, 0.76, "#6EAD7D");
+    addRock(scene, mats, -12.0, 11.8, 0.85, "#B5B7A3");
+    addRock(scene, mats, 12.0, 11.9, 0.8, "#B8B6A5");
+    addRock(scene, mats, 11.4, -8.6, 0.7, "#B7B7A3");
+    addRock(scene, mats, -11.4, -8.8, 0.7, "#B7B7A3");
+    addMushroom(scene, mats, -8.4, 7.2, 0.85);
+    addMushroom(scene, mats, 8.4, 7.3, 0.75);
+    addMushroom(scene, mats, -10.8, 0.8, 0.6);
+    addMushroom(scene, mats, 10.8, 1.0, 0.6);
+    addStoneLantern(scene, mats, -5.7, 4.2, 0.72);
+    addStoneLantern(scene, mats, 5.7, 4.2, 0.72);
+    addGardenCluster(scene, mats, -10.4, 7.4, 6, 11);
+    addGardenCluster(scene, mats, 10.5, 7.5, 6, 7);
+    addGardenCluster(scene, mats, -7.8, 11.8, 4, 19);
+    addGardenCluster(scene, mats, 7.9, 11.9, 4, 23);
+    addGardenCluster(scene, mats, -11.8, -6.6, 5, 31);
+    addGardenCluster(scene, mats, 11.8, -6.7, 5, 37);
+    addGardenCluster(scene, mats, -12.8, 11.9, 3, 5, ["#F4A28E", "#F7E7B6"]);
+    addFireflies(scene, [0, -2.6], 18.5, 28, "#FFDFA0", this.animators);
     addButterflies(scene, mats, this.animators, [
-      [-5.2, 4.4, 2.4],
-      [5.1, 4.8, 2.1],
-      [-3.8, -5.9, 2.3],
-      [3.3, -5.6, 2.5],
+      [-7.2, 4.6, 2.4],
+      [7.1, 4.8, 2.1],
+      [-7.0, -9.6, 2.3],
+      [7.0, -9.6, 2.5],
+      [-16.4, 12.4, 2.4],
+      [16.4, 12.6, 2.3],
     ]);
-    this.animators.push((t) => {
-      // gentle floating motes around the island (procedural, no extra assets)
-      void t;
-    });
+    this.dressOuterIsland(theme, "hub");
   }
 
   private addStationVisual(templateId: string, color: string, colorDeep: string, colorSoft: string, icon: string): THREE.Group {
@@ -1028,6 +1387,8 @@ export class WorldEngine {
     const meta = SUBJECTS[subject];
     const stationTemplates = TEMPLATES_BY_SUBJECT[subject];
     const hubApproach = approachPoint(ZONE_RETURN.x, ZONE_RETURN.z, 0, 0, 2.25);
+    this.addOuterSpokes(theme, false);
+    addPath(scene, mats, theme, [0, 8.6], [0, 2.8], 1.55);
     addPath(scene, mats, theme, [0, -0.2], [ZONE_RETURN.x * 0.88, ZONE_RETURN.z * 0.88], 1.55);
     // stations
     stationTemplates.forEach((tpl, i) => {
@@ -1075,48 +1436,50 @@ export class WorldEngine {
     this.addZoneFountain(theme, meta.color, meta.colorDeep, meta.colorSoft, meta.badge);
     // back/side themed landmark and decor
     if (subject === "chinese") {
-      const pagoda = createPagoda(mats, 0, -11.45, 0.86);
+      const pagoda = createPagoda(mats, 0, -17.0, 0.9);
       scene.add(pagoda);
-      addGinkgo(scene, mats, -10.0, -1.6, 1.02);
-      addGinkgo(scene, mats, 9.9, -2.0, 0.94);
-      addGinkgo(scene, mats, 10.15, 2.2, 0.72);
-      addRoundTree(scene, mats, -9.8, 1.4, 0.82, "#B97A55");
-      addStoneLantern(scene, mats, -4.2, 2.4, 0.86);
-      addStoneLantern(scene, mats, 4.2, 2.4, 0.86);
-      for (const [x, z] of [[-10.7, 3.2], [10.7, 3.2]] as [number, number][]) {
+      addGinkgo(scene, mats, -12.6, -2.4, 1.05);
+      addGinkgo(scene, mats, 12.5, -2.6, 0.98);
+      addGinkgo(scene, mats, 12.8, 3.2, 0.82);
+      addRoundTree(scene, mats, -12.7, 2.4, 0.86, "#B97A55");
+      addStoneLantern(scene, mats, -5.0, 3.2, 0.86);
+      addStoneLantern(scene, mats, 5.0, 3.2, 0.86);
+      for (const [x, z] of [[-12.8, 4.6], [12.8, 4.6]] as [number, number][]) {
         putMesh(scene, new THREE.CylinderGeometry(0.14, 0.2, 4.3, 8), mats.std("#7E5840"), x, 2.15, z);
         putMesh(scene, new THREE.SphereGeometry(0.18, 8, 6), mats.std("#F0C56A", { roughness: 0.4, metalness: 0.2 }), x, 4.38, z);
       }
-      addLanternArc(scene, mats, this.animators, [-10.2, 4.15, 3.2], [10.2, 4.15, 3.2], 8);
-      addRoundTree(scene, mats, -4.6, 6.9, 0.66, "#C88B54");
-      addGardenCluster(scene, mats, -6.9, 2.2, 6, 31, ["#F5A18B", "#F7E2A3", "#E77C68"]);
-      addGardenCluster(scene, mats, 7.0, 2.3, 6, 37, ["#F5A18B", "#F2D27A", "#FFF6E3"]);
-      addGardenCluster(scene, mats, 0.4, 8.4, 5, 43, ["#F5A18B", "#F1D58A"]);
-      addRock(scene, mats, -4.7, 8.2, 0.75, "#B9AA98");
+      addLanternArc(scene, mats, this.animators, [-12.3, 4.15, 4.6], [12.3, 4.15, 4.6], 8);
+      addRoundTree(scene, mats, -9.6, 6.4, 0.74, "#C88B54");
+      addGardenCluster(scene, mats, -8.6, 3.2, 6, 31, ["#F5A18B", "#F7E2A3", "#E77C68"]);
+      addGardenCluster(scene, mats, 8.8, 3.3, 6, 37, ["#F5A18B", "#F2D27A", "#FFF6E3"]);
+      addGardenCluster(scene, mats, -8.4, 11.0, 5, 43, ["#F5A18B", "#F1D58A"]);
+      addGardenCluster(scene, mats, 8.4, 11.2, 4, 45, ["#F5A18B", "#F1D58A"]);
+      addRock(scene, mats, -12.8, 6.8, 0.8, "#B9AA98");
     } else if (subject === "math") {
-      createGearTower(scene, mats, this.animators, 0, -11.35, 0.9);
-      addRoundTree(scene, mats, -10.17, -1.2, 0.88, "#DCA63F");
-      addRoundTree(scene, mats, 10.17, -1.3, 0.85, "#D8A03A");
-      addRoundTree(scene, mats, -9.7, 2.4, 0.7, "#C98933");
-      addRoundTree(scene, mats, 9.7, 2.6, 0.68, "#D8A444");
-      addCrates(scene, mats, -10.1, 3.9, 0.67);
-      addCrates(scene, mats, 10.15, 3.65, 0.58);
-      addGardenCluster(scene, mats, -7.1, 2.0, 5, 47, ["#F2C25C", "#F7E4A5", "#E8A94A"]);
-      addGardenCluster(scene, mats, 7.2, 2.1, 5, 53, ["#F2C25C", "#F7E4A5", "#F0E5C8"]);
-      addGardenCluster(scene, mats, 0.3, 8.3, 4, 59, ["#F3D27E", "#F7ECD2"]);
-      addRock(scene, mats, 4.6, 8.1, 0.72, "#B8AC98");
+      createGearTower(scene, mats, this.animators, 0, -16.6, 0.95);
+      addRoundTree(scene, mats, -12.4, -1.8, 0.9, "#DCA63F");
+      addRoundTree(scene, mats, 12.3, -2.0, 0.86, "#D8A03A");
+      addRoundTree(scene, mats, -11.8, 3.2, 0.76, "#C98933");
+      addRoundTree(scene, mats, 11.9, 3.3, 0.72, "#D8A444");
+      addCrates(scene, mats, -12.4, 5.8, 0.68);
+      addCrates(scene, mats, 12.5, 5.6, 0.6);
+      addGardenCluster(scene, mats, -8.4, 2.8, 5, 47, ["#F2C25C", "#F7E4A5", "#E8A94A"]);
+      addGardenCluster(scene, mats, 8.5, 3.0, 5, 53, ["#F2C25C", "#F7E4A5", "#F0E5C8"]);
+      addGardenCluster(scene, mats, -8.8, 11.2, 4, 59, ["#F3D27E", "#F7ECD2"]);
+      addGardenCluster(scene, mats, 8.8, 11.3, 4, 61, ["#F3D27E", "#F7ECD2"]);
+      addRock(scene, mats, 7.6, 11.8, 0.75, "#B8AC98");
       // floating arithmetic tokens
-      for (const [text, x, y, z] of [["+", -6.0, 5.2, -2.4], ["−", 6.1, 5.0, -2.8], ["×", 8.0, 3.4, 0.0], ["=", -8.0, 3.2, 0.5]] as [string, number, number, number][]) {
+      for (const [text, x, y, z] of [["+", -7.3, 5.2, -3.2], ["−", 7.4, 5.0, -3.6], ["×", 9.8, 3.4, 0.4], ["=", -9.8, 3.2, 0.8]] as [string, number, number, number][]) {
         const token = addLabel(scene, text, { bg: "#FFF4D7", color: "#B47E1E", height: 0.58, paddingX: 26, paddingY: 16, radius: 26, fontPx: 80 }, x, y, z);
         this.animators.push((t) => {
           token.position.y = y + Math.sin(t * 1.25 + x) * 0.15;
         });
       }
     } else if (subject === "english") {
-      createLighthouse(scene, mats, this.animators, 10.15, -0.5, 0.8);
+      createLighthouse(scene, mats, this.animators, 14.8, -3.6, 0.86);
       // little sailboat out on the water
       const boat = new THREE.Group();
-      boat.position.set(-17.4, -1.05, 7.6);
+      boat.position.set(-29.6, -1.05, 9.4);
       putMesh(boat, new THREE.BoxGeometry(3.4, 0.55, 1.2), mats.std("#C4874F"), 0, 0.2, 0);
       putMesh(boat, new THREE.BoxGeometry(2.2, 0.45, 0.8), mats.std("#E6BE83"), 0, 0.48, 0);
       putMesh(boat, new THREE.CylinderGeometry(0.07, 0.09, 3.2, 6), mats.std("#7C5B3F"), 0, 2.1, 0);
@@ -1126,27 +1489,28 @@ export class WorldEngine {
         boat.position.y = -1.05 + Math.sin(t * 0.8) * 0.07;
         boat.rotation.z = Math.sin(t * 0.65) * 0.04;
       });
-      addRoundTree(scene, mats, -9.9, -1.4, 0.86, "#6DAE8C");
-      addRoundTree(scene, mats, 9.8, 2.0, 0.7, "#7FBD99");
-      addRoundTree(scene, mats, -9.7, 2.2, 0.72, "#6BA787");
-      addBush(scene, mats, 4.3, 8.0, 0.9, "#6BA787");
-      addBush(scene, mats, -4.6, 8.2, 0.75, "#70AB8A");
-      for (const [x, z] of [[-10.7, 3.0], [10.7, 3.0]] as [number, number][]) {
+      addRoundTree(scene, mats, -12.0, -2.0, 0.9, "#6DAE8C");
+      addRoundTree(scene, mats, 12.0, 3.2, 0.78, "#7FBD99");
+      addRoundTree(scene, mats, -12.3, 2.8, 0.78, "#6BA787");
+      addBush(scene, mats, 5.9, 11.8, 0.9, "#6BA787");
+      addBush(scene, mats, -5.9, 11.8, 0.8, "#70AB8A");
+      for (const [x, z] of [[-12.8, 4.4], [12.8, 4.4]] as [number, number][]) {
         putMesh(scene, new THREE.CylinderGeometry(0.12, 0.17, 4.2, 8), mats.std("#F4EFE1"), x, 2.1, z);
         putMesh(scene, new THREE.SphereGeometry(0.17, 8, 6), mats.std("#4F97C4"), x, 4.28, z);
       }
-      addFlagString(scene, mats, this.animators, [-10.25, 4.12, 3.0], [10.25, 4.12, 3.0], 11);
-      addGardenCluster(scene, mats, -6.8, 2.0, 6, 61, ["#8FCDD8", "#F7EFE0", "#F1D68C"]);
-      addGardenCluster(scene, mats, 7.1, 2.3, 6, 67, ["#8FCDD8", "#F7EFE0", "#F1D68C"]);
-      addGardenCluster(scene, mats, 0.3, 8.5, 4, 71, ["#9CD5DE", "#FFF6E2"]);
-      addRock(scene, mats, 4.7, 8.2, 0.6, "#B9B8A8");
+      addFlagString(scene, mats, this.animators, [-12.3, 4.12, 4.4], [12.3, 4.12, 4.4], 11);
+      addGardenCluster(scene, mats, -8.6, 3.0, 6, 61, ["#8FCDD8", "#F7EFE0", "#F1D68C"]);
+      addGardenCluster(scene, mats, 8.8, 3.2, 6, 67, ["#8FCDD8", "#F7EFE0", "#F1D68C"]);
+      addGardenCluster(scene, mats, -8.8, 11.4, 4, 71, ["#9CD5DE", "#FFF6E2"]);
+      addGardenCluster(scene, mats, 8.8, 11.5, 4, 73, ["#9CD5DE", "#FFF6E2"]);
+      addRock(scene, mats, 6.0, 11.8, 0.6, "#B9B8A8");
       // gulls as simple paper planes gliding above the harbour
       for (let i = 0; i < 4; i++) {
         const gull = new THREE.Group();
         const m = mats.std("#FFF9E8", { roughness: 0.7 });
         putMesh(gull, new THREE.ConeGeometry(0.17, 0.85, 3), m, 0, 0, 0, { rx: Math.PI / 2, rz: i * 0.3 });
         putMesh(gull, new THREE.ConeGeometry(0.15, 0.65, 3), m, 0.22, 0, 0.05, { rx: Math.PI / 2, rz: 1.8 });
-        gull.position.set(-5 + i * 3.1, 6.4 + (i % 2) * 0.8, -4 + (i % 3) * 2.2);
+        gull.position.set(-8 + i * 4.2, 7.2 + (i % 2) * 0.9, -6 + (i % 3) * 2.8);
         scene.add(gull);
         const gx = gull.position.x;
         const gy = gull.position.y;
@@ -1159,20 +1523,21 @@ export class WorldEngine {
         });
       }
     } else {
-      createGreenhouse(scene, mats, this.animators, 0, -11.35, 0.84);
-      addGiantLeaves(scene, mats, -10.2, -1.0, 1.05, "#62AA78");
-      addGiantLeaves(scene, mats, 10.1, -0.9, 0.96, "#70B47C");
-      addLabBench(scene, mats, this.animators, -10.05, 2.65, 0.7);
-      addLabBench(scene, mats, this.animators, 10.05, 2.65, 0.7);
-      addRoundTree(scene, mats, -10.1, 4.25, 0.6, "#5DA879");
-      addRoundTree(scene, mats, 10.1, 4.25, 0.62, "#67AF7D");
-      addRock(scene, mats, -5.0, 8.25, 0.8, "#AAB4A2");
-      addCrystal(scene, mats, 4.9, 8.15, 0.9, "#9AD5C7");
-      addGardenCluster(scene, mats, -6.9, 2.0, 6, 73, ["#F5E3A3", "#F3A991", "#E8F1CD"]);
-      addGardenCluster(scene, mats, 7.0, 2.1, 5, 79, ["#F5E3A3", "#F3A991", "#E8F1CD"]);
-      addGardenCluster(scene, mats, 0.3, 8.4, 4, 83, ["#F5E3A3", "#F6F1DF"]);
+      createGreenhouse(scene, mats, this.animators, 0, -16.8, 0.9);
+      addGiantLeaves(scene, mats, -12.4, -1.8, 1.05, "#62AA78");
+      addGiantLeaves(scene, mats, 12.3, -1.6, 0.98, "#70B47C");
+      addLabBench(scene, mats, this.animators, -12.2, 4.2, 0.75);
+      addLabBench(scene, mats, this.animators, 12.2, 4.1, 0.75);
+      addRoundTree(scene, mats, -12.3, 6.8, 0.72, "#5DA879");
+      addRoundTree(scene, mats, 12.3, 6.8, 0.74, "#67AF7D");
+      addRock(scene, mats, -5.9, 11.8, 0.85, "#AAB4A2");
+      addCrystal(scene, mats, 5.9, 11.7, 0.95, "#9AD5C7");
+      addGardenCluster(scene, mats, -8.5, 2.8, 6, 73, ["#F5E3A3", "#F3A991", "#E8F1CD"]);
+      addGardenCluster(scene, mats, 8.6, 2.9, 5, 79, ["#F5E3A3", "#F3A991", "#E8F1CD"]);
+      addGardenCluster(scene, mats, -8.8, 11.4, 4, 83, ["#F5E3A3", "#F6F1DF"]);
+      addGardenCluster(scene, mats, 8.8, 11.5, 4, 85, ["#F5E3A3", "#F6F1DF"]);
       // floating molecule sparkles
-      for (const [x, y, z] of [[-7.4, 5.3, -2.0], [7.6, 5.7, -2.4]] as [number, number, number][]) {
+      for (const [x, y, z] of [[-9.2, 5.5, -3.0], [9.4, 5.7, -3.4]] as [number, number, number][]) {
         const mol = new THREE.Group();
         mol.position.set(x, y, z);
         const core = mats.std("#F1C866", { roughness: 0.35, metalness: 0.2, emissive: "#F1C866", emissiveIntensity: 0.2 });
@@ -1189,13 +1554,16 @@ export class WorldEngine {
       }
     }
     // shared finishing touches for every subject scene
-    addFireflies(scene, [0, -0.6], 8.6, 20, "#FFE3AE", this.animators);
+    addFireflies(scene, [0, 0], 17.5, 28, "#FFE3AE", this.animators);
     addButterflies(scene, mats, this.animators, [
-      [-5.8, 2.8, 2.2],
-      [5.9, 2.7, 2.3],
-      [0.5, -6.5, 2.4],
-      [-7.6, -4.4, 2.0],
+      [-7.4, 3.2, 2.2],
+      [7.5, 3.1, 2.3],
+      [0.8, -9.8, 2.4],
+      [-9.6, -5.2, 2.0],
+      [-16.2, 12.4, 2.3],
+      [16.2, 12.5, 2.2],
     ]);
+    this.dressOuterIsland(theme, subject, ZONE_LANDMARKS[subject]);
   }
 
   private addZoneFountain(theme: Theme, color: string, colorDeep: string, colorSoft: string, badge: string): void {

@@ -12,10 +12,17 @@ export interface ExplorerStats {
   source?: "blender" | "legacy";
 }
 
+/** Per-frame jump overlay: world height, flight phase (0..1) and landing squash. */
+export interface ExplorerJump {
+  height: number;
+  phase: number;
+  landing: number;
+}
+
 export interface Explorer {
   root: THREE.Group;
   model: THREE.Group;
-  update(dt: number, elapsed: number, moving: boolean, speed: number): void;
+  update(dt: number, elapsed: number, moving: boolean, speed: number, jump?: ExplorerJump): void;
   /** Debug / test information about the rigged model. */
   stats: ExplorerStats;
   mesh: THREE.SkinnedMesh;
@@ -456,7 +463,7 @@ export function createExplorer(outfitColor = "#E8795A", hatColor = "#E8B04A"): E
     outline,
     skeleton,
     boneNames: bones.map((b) => b.name),
-    update(dt: number, elapsed: number, moving: boolean, speed: number): void {
+    update(dt: number, elapsed: number, moving: boolean, speed: number, jump?: ExplorerJump): void {
       const clamped = Math.min(0.06, Math.max(0.001, dt));
       const target = moving ? Math.min(1, 0.4 + speed / 5.2) : 0;
       moveBlend += (target - moveBlend) * (1 - Math.exp(-9 * clamped));
@@ -518,6 +525,33 @@ export function createExplorer(outfitColor = "#E8795A", hatColor = "#E8B04A"): E
       shinR.rotation.x = w * Math.max(0, Math.sin(ph - 0.35)) * 0.95 + (1 - w) * 0.035;
       footL.rotation.x = -(thighL.rotation.x + shinL.rotation.x) * 0.55;
       footR.rotation.x = -(thighR.rotation.x + shinR.rotation.x) * 0.55;
+
+      // Jump overlay: tuck both knees, lift the arms outward and stretch during
+      // the flight arc, then squash softly on landing. The shadow stays pinned
+      // to the grass while the root is lifted by WorldEngine.
+      const phase = Math.min(1, Math.max(0, jump?.phase ?? 0));
+      const air = Math.sin(Math.PI * phase);
+      const landing = Math.min(1, Math.max(0, jump?.landing ?? 0));
+      if (air > 0.001) {
+        thighL.rotation.x += 0.52 * air;
+        thighR.rotation.x += 0.38 * air;
+        shinL.rotation.x += 0.88 * air;
+        shinR.rotation.x += 0.7 * air;
+        footL.rotation.x -= 0.32 * air;
+        footR.rotation.x -= 0.26 * air;
+        upperArmL.rotation.z -= 0.82 * air;
+        upperArmR.rotation.z += 0.82 * air;
+        upperArmL.rotation.x -= 0.28 * air;
+        upperArmR.rotation.x -= 0.28 * air;
+        forearmL.rotation.x -= 0.28 * air;
+        forearmR.rotation.x -= 0.28 * air;
+        spine.rotation.x -= 0.08 * air;
+      }
+      const lift = jump?.height ?? 0;
+      model.scale.set(1 + 0.025 * air + 0.035 * landing, 1 + 0.055 * air - 0.085 * landing, 1 + 0.025 * air + 0.035 * landing);
+      shadow.position.y = 0.028 - lift;
+      shadow.scale.setScalar(1 - Math.min(0.32, lift * 0.28));
+      (shadow.material as THREE.MeshBasicMaterial).opacity = 0.22 * (1 - Math.min(0.52, lift * 0.36));
 
       // natural blink: one blink every ~3.6 s (occasionally a double blink)
       const cycle = elapsed % 3.7;

@@ -103,11 +103,17 @@
             <span>拖动画面转视角</span>
             <span>点击地面自动走</span>
             <span><kbd>E</kbd> 交互</span>
+            <span><kbd>Space</kbd> 跳跃</span>
           </div>
-          <div id="joystick" class="joystick" role="application" aria-label="移动摇杆">
-            <div id="joystick-knob" class="joystick-knob"><span data-icon="compass"></span></div>
+          <div class="world-controls">
+            <div id="joystick" class="joystick" role="application" aria-label="移动摇杆">
+              <div id="joystick-knob" class="joystick-knob"><span data-icon="compass"></span></div>
+            </div>
+            <button id="btn-jump" class="jump-btn" type="button" aria-label="跳跃" title="跳跃">
+              <span class="jump-icon" data-icon="jump"></span><span>跳跃</span>
+            </button>
           </div>
-          <p id="touch-hint" class="touch-hint">拖动摇杆移动 · 点地面自动走 · 点学科门进入</p>
+          <p id="touch-hint" class="touch-hint">拖动摇杆移动 · 点地面自动走 · 点跳跃蹦一下 · 走近伙伴聊聊天</p>
         </div>
 
         <div class="world-bottom-right">

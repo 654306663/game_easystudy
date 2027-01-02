@@ -685,14 +685,17 @@ export function addLanternArc(parent: THREE.Object3D, mats: MatBank, animators: 
   return g;
 }
 
-export function addDistantIslets(scene: THREE.Scene, mats: MatBank, theme: Theme): void {
+export function addDistantIslets(scene: THREE.Scene, mats: MatBank, theme: Theme, spread = 1): void {
   const spots: [number, number, number][] = [
     [-25, -17, 1.3],
     [26, -10, 1.0],
     [18, 25, 1.2],
     [-28, 15, 0.9],
   ];
-  for (const [x, z, s] of spots) {
+  for (const [sx, sz, baseScale] of spots) {
+    const x = sx * spread;
+    const z = sz * spread;
+    const s = baseScale * (0.8 + 0.2 * spread);
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     put(g, new THREE.CylinderGeometry(2.4 * s, 3.0 * s, 1.4 * s, 10), mats.std("#7D9981"), 0, -0.7 * s, 0, { cast: false });
@@ -790,7 +793,7 @@ export function addGardenCluster(parent: THREE.Object3D, mats: MatBank, x: numbe
  * depth-tested behind the island. Pure GLSL, zero downloaded assets.
  */
 export function addWaterRipples(scene: THREE.Scene, theme: Theme, animators: Animator[], islandR = 12.9): void {
-  const geo = new THREE.CircleGeometry(62, 96);
+  const geo = new THREE.CircleGeometry(Math.max(62, islandR * 4.8), 96);
   geo.rotateX(-Math.PI / 2);
   const uniforms = {
     uTime: { value: 0 },
@@ -825,7 +828,7 @@ export function addWaterRipples(scene: THREE.Scene, theme: Theme, animators: Ani
         float w = sin(d * freq - uTime * speed + phase);
         float ring = smoothstep(1.0 - width, 1.0, w);
         ring *= 0.55 + 0.45 * sin(d * 0.8 - uTime * 0.55 + phase);
-        float fade = smoothstep(11.0, 2.0, d) * smoothstep(0.0, 1.0, d);
+        float fade = (1.0 - smoothstep(uIslandR * 0.16, uIslandR * 0.86, d)) * smoothstep(0.0, 1.0, d);
         return ring * fade;
       }
 
@@ -837,7 +840,7 @@ export function addWaterRipples(scene: THREE.Scene, theme: Theme, animators: Ani
         vec2 p = vWorld.xz;
         float d0 = length(p);
         float outside = smoothstep(uIslandR - 0.7, uIslandR + 1.0, d0);
-        float farFade = 1.0 - smoothstep(34.0, 58.0, d0);
+        float farFade = 1.0 - smoothstep(uIslandR * 2.6, uIslandR * 4.3, d0);
         vec2 pp = p + vec2(0.0001);
         float ang = atan(pp.y, pp.x);
 
@@ -853,7 +856,7 @@ export function addWaterRipples(scene: THREE.Scene, theme: Theme, animators: Ani
         for (int i = 0; i < 7; i++) {
           float fi = float(i);
           float a = fi * 2.399 + 0.5;
-          vec2 c = vec2(cos(a), sin(a)) * (16.8 + 4.3 * sin(fi * 1.7));
+          vec2 c = vec2(cos(a), sin(a)) * (uIslandR * 1.30 + uIslandR * 0.33 * sin(fi * 1.7));
           ripples += rippleRing(p, c, 2.15 + fi * 0.17, 1.35 + fi * 0.09, fi * 1.8, 0.17);
           ripples += rippleRing(p, c, 3.4 + fi * 0.2, 0.9 + fi * 0.05, fi * 2.4 + 1.7, 0.1) * 0.55;
         }
@@ -1091,13 +1094,15 @@ export function addIslandBase(
   const R = opts.radius ?? 12.9;
   const W = opts.waterRadius ?? 70;
   // deep sea and a shallow shelf around the island
-  put(scene, new THREE.CircleGeometry(W, 64), mats.std(theme.waterDeep, { roughness: 0.32, metalness: 0.08 }), 0, -1.35, 0, { rx: -Math.PI / 2, cast: false, receive: true });
+  const deepSea = put(scene, new THREE.CircleGeometry(W, 64), mats.std(theme.waterDeep, { roughness: 0.32, metalness: 0.08 }), 0, -1.35, 0, { rx: -Math.PI / 2, cast: false, receive: true });
+  deepSea.name = "island-deep-sea";
   put(scene, new THREE.CircleGeometry(W * 0.7, 48), mats.std(theme.water, { roughness: 0.26, metalness: 0.1 }), 0, -1.28, -2, { rx: -Math.PI / 2, cast: false, receive: true });
-  put(scene, new THREE.RingGeometry(R - 0.15, R + 3.0, 64), mats.std(mixHex(theme.water, "#BCEBE2", 0.32), { roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.78 }), 0, -1.24, 0, { rx: -Math.PI / 2, cast: false, receive: false });
+  const shelf = put(scene, new THREE.RingGeometry(R - 0.15, R + 3.0, 96), mats.std(mixHex(theme.water, "#BCEBE2", 0.32), { roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.78 }), 0, -1.24, 0, { rx: -Math.PI / 2, cast: false, receive: false });
+  shelf.name = "island-shallow-shelf";
   // slow ripple rings
   for (let i = 0; i < 3; i++) {
     const ringMat = mats.std("#C5EBE2", { roughness: 0.5, transparent: true, opacity: 0.25 - i * 0.055 });
-    const ring = put(scene, new THREE.RingGeometry(R + 4 + i * 4.2, R + 4.25 + i * 4.2, 64), ringMat, 0, -1.24, 0, { rx: -Math.PI / 2, cast: false });
+    const ring = put(scene, new THREE.RingGeometry(R + 4 + i * 4.2, R + 4.25 + i * 4.2, 96), ringMat, 0, -1.24, 0, { rx: -Math.PI / 2, cast: false });
     const phase = i * 1.3;
     animators.push((t) => {
       const s = 1 + Math.sin(t * 0.45 + phase) * 0.018;
@@ -1105,28 +1110,39 @@ export function addIslandBase(
     });
   }
   // grassy island slab with earth sides
-  put(scene, new THREE.CylinderGeometry(R, R + 1.05, 2.0, 48, 1), mats.std("#6F8F76", { roughness: 0.95 }), 0, -1.0, 0, { receive: true, cast: false });
-  put(scene, new THREE.CylinderGeometry(R - 0.04, R + 0.55, 0.45, 48, 1), mats.std(theme.sand, { roughness: 0.95 }), 0, -0.14, 0, { receive: true, cast: false });
-  put(scene, new THREE.CircleGeometry(R - 0.35, 64), mats.std(theme.ground, { roughness: 0.96 }), 0, 0.0, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  put(scene, new THREE.CylinderGeometry(R, R + 1.05, 2.0, 64, 1), mats.std("#6F8F76", { roughness: 0.95 }), 0, -1.0, 0, { receive: true, cast: false });
+  put(scene, new THREE.CylinderGeometry(R - 0.04, R + 0.55, 0.45, 64, 1), mats.std(theme.sand, { roughness: 0.95 }), 0, -0.14, 0, { receive: true, cast: false });
+  const ground = put(scene, new THREE.CircleGeometry(R - 0.35, 96), mats.std(theme.ground, { roughness: 0.96 }), 0, 0.0, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  ground.name = "island-ground";
   // soft patches of lighter grass
   for (const [x, z, rx, rz, rot, col] of [
     [-5.5, 2.2, 2.7, 1.4, 0.3, 0.12],
     [5.2, -1.8, 3.2, 1.5, -0.4, 0.12],
     [1.8, 6.4, 2.6, 1.2, 0.15, 0.1],
     [-2.2, -5.3, 2.9, 1.3, -0.15, 0.08],
+    [-15.5, 8.4, 3.8, 2.0, 0.3, 0.11],
+    [15.6, -8.6, 3.9, 2.1, -0.35, 0.11],
+    [2.2, 16.8, 3.4, 1.8, 0.12, 0.09],
+    [-8.2, -17.0, 3.6, 1.9, -0.18, 0.09],
+    [19.4, 6.4, 2.6, 1.5, 0.2, 0.1],
+    [-19.2, -4.8, 2.9, 1.6, -0.2, 0.1],
   ] as [number, number, number, number, number, number][]) {
     const patch = put(scene, new THREE.CircleGeometry(1, 28), mats.std(mixHex(theme.ground, theme.groundAccent, 0.75 + col), { roughness: 1 }), x, 0.013, z, { rx: -Math.PI / 2, cast: false, receive: true });
     patch.scale.set(rx, rz, 1);
     patch.rotation.z = rot;
   }
-  // circular promenade where characters can walk
-  put(scene, new THREE.RingGeometry(6.1, 6.85, 64), mats.std(theme.path, { roughness: 1 }), 0, 0.02, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  // Inner promenade around the spawn plaza and an outer loop that gives the
+  // enlarged island a clear walking circuit around the landmarks and NPCs.
+  const promenade = put(scene, new THREE.RingGeometry(R * 0.53, R * 0.53 + 0.8, 128), mats.std(theme.path, { roughness: 1 }), 0, 0.02, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  promenade.name = "island-promenade";
+  const outerTrail = put(scene, new THREE.RingGeometry(R * 0.805, R * 0.805 + 0.58, 128), mats.std(mixHex(theme.path, theme.sand, 0.35), { roughness: 1 }), 0, 0.019, 0, { rx: -Math.PI / 2, receive: true, cast: false });
+  outerTrail.name = "island-outer-trail";
   // cartoon water overlay, shoreline life and a moored rowboat
   addWaterRipples(scene, theme, animators, R);
   addShoreReeds(scene, mats, animators, R);
   addKoi(scene, mats, animators, R + 1.7, -R + 5.1, 1.9, 4);
   addRowboat(scene, mats, animators, R * 0.36, -R - 2.0, -0.55);
-  addClouds(scene, 7, 9.5, 29, theme.cloudSeed);
+  addClouds(scene, 9, 14.5, 48, theme.cloudSeed);
 }
 
 export function addPath(scene: THREE.Scene, mats: MatBank, theme: Theme, from: [number, number], to: [number, number], width = 1.55): void {

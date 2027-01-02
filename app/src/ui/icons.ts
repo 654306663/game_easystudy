@@ -31,6 +31,8 @@ const P: Record<string, string> = {
   logout: '<path d="M9.5 4.5H5v15h4.5M14 8l4 4-4 4M18 12H9.5"/>',
   eye: '<path d="M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z"/><circle cx="12" cy="12" r="2.8"/>',
   flag: '<path d="M6 21V3.5M6 4.5h11l-2.2 4 2.2 4H6"/>',
+  jump: '<path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5 20.5h14"/><path d="m18.8 11.2 1.7 2.8M5.2 11.2 3.5 14"/>',
+  chat: '<path d="M4 5.5h16v11H9.5l-5.5 4v-15Z"/><path d="M8 10h8M8 13.2h5.5"/>',
 };
 
 export function icon(name: string, size = 20, extraClass = ""): string {

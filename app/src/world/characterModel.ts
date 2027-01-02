@@ -4,7 +4,7 @@ import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.j
 import { AVATARS, normalizeAvatarId } from "../core/content";
 import type { AvatarId } from "../core/types";
 import { toonGradientMap } from "../games/kit";
-import { createExplorer, type Explorer, type ExplorerStats } from "./character";
+import { createExplorer, type Explorer, type ExplorerJump, type ExplorerStats } from "./character";
 
 /**
  * Blender-authored explorers.
@@ -175,6 +175,22 @@ export function createCharacterExplorer(rawId: unknown): Explorer {
   }
 
   const main = meshes[0];
+  const shadow = root.getObjectByName("explorer-shadow") as THREE.Mesh | undefined;
+  const boneByName = new Map<string, THREE.Bone>();
+  model.traverse((obj) => {
+    if ((obj as THREE.Bone).isBone) boneByName.set(obj.name, obj as THREE.Bone);
+  });
+  const legL = boneByName.get("legL");
+  const legR = boneByName.get("legR");
+  const shinL = boneByName.get("shinL");
+  const shinR = boneByName.get("shinR");
+  const footL = boneByName.get("footL");
+  const footR = boneByName.get("footR");
+  const armL = boneByName.get("armL");
+  const armR = boneByName.get("armR");
+  const forearmL = boneByName.get("forearmL");
+  const forearmR = boneByName.get("forearmR");
+  const spine = boneByName.get("spine");
   const { triangles, vertices } = countTriangles(meshes);
   const stats: ExplorerStats = {
     triangles,
@@ -206,7 +222,7 @@ export function createCharacterExplorer(rawId: unknown): Explorer {
     outline: outlines[0] ?? main,
     skeleton: main.skeleton,
     boneNames: main.skeleton.bones.map((b) => b.name),
-    update(dt: number, _elapsed: number, moving: boolean, speed: number): void {
+    update(dt: number, _elapsed: number, moving: boolean, speed: number, jump?: ExplorerJump): void {
       const clamped = Math.min(0.06, Math.max(0.001, dt));
       const target = moving ? Math.min(1, 0.4 + speed / 5.2) : 0;
       moveBlend += (target - moveBlend) * (1 - Math.exp(-9 * clamped));
@@ -217,6 +233,36 @@ export function createCharacterExplorer(rawId: unknown): Explorer {
       // procedural cadence so movement across the island feels unchanged.
       walkAction.timeScale = 0.85 + Math.min(0.55, Math.max(0, speed) * 0.11);
       mixer.update(clamped);
+
+      // The GLBs ship Idle/Walk clips only. Add a lightweight runtime jump
+      // overlay on top of the mixer: tuck the legs, lift the arms, stretch in
+      // the air and squash on landing. The base locomotion clips stay intact.
+      const phase = Math.min(1, Math.max(0, jump?.phase ?? 0));
+      const air = Math.sin(Math.PI * phase);
+      const landing = Math.min(1, Math.max(0, jump?.landing ?? 0));
+      if (air > 0.001) {
+        legL?.rotateX(0.55 * air);
+        legR?.rotateX(0.4 * air);
+        shinL?.rotateX(-0.9 * air);
+        shinR?.rotateX(-0.72 * air);
+        footL?.rotateX(0.34 * air);
+        footR?.rotateX(0.26 * air);
+        armL?.rotateZ(-0.72 * air);
+        armR?.rotateZ(0.72 * air);
+        armL?.rotateX(0.36 * air);
+        armR?.rotateX(0.36 * air);
+        forearmL?.rotateX(0.26 * air);
+        forearmR?.rotateX(0.26 * air);
+        spine?.rotateX(-0.08 * air);
+      }
+      const lift = jump?.height ?? 0;
+      model.scale.set(1 + 0.025 * air + 0.035 * landing, 1 + 0.055 * air - 0.085 * landing, 1 + 0.025 * air + 0.035 * landing);
+      model.rotation.x = 0.035 * air;
+      if (shadow) {
+        shadow.position.y = 0.028 - lift;
+        shadow.scale.setScalar(1 - Math.min(0.32, lift * 0.28));
+        (shadow.material as THREE.MeshBasicMaterial).opacity = 0.2 * (1 - Math.min(0.52, lift * 0.36));
+      }
     },
     dispose(): void {
       mixer.stopAllAction();

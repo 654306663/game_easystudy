@@ -295,6 +295,108 @@ async function runDesktop() {
   await page.locator("#tutorial-close").click();
   await page.waitForTimeout(450);
   check("主城：四个学科门", (await page.evaluate(() => window.__xingyaApp.world.interactables.filter((i) => i.kind === "subject").length)) === 4);
+
+  // ---------------- Expanded island, random villagers, dialogue and jump ----------------
+  const worldCheck = await page.evaluate(() => {
+    const w = window.__xingyaApp.world;
+    const ground = w.scene.getObjectByName("island-ground");
+    ground.geometry.computeBoundingBox();
+    return {
+      metrics: w.getWorldMetrics(),
+      groundRadius: Math.round(ground.geometry.boundingBox.max.x * 100) / 100,
+      trail: Boolean(w.scene.getObjectByName("island-outer-trail")),
+      npcs: w.getNpcInfo(),
+      villagers: w.scene.children.filter((o) => o.name.startsWith("villager-")).length,
+    };
+  });
+  check(
+    "扩张后的岛屿：可探索地面半径为原来的 2 倍，外圈环路已生成",
+    Math.abs(worldCheck.groundRadius - 25.45) < 0.02 && worldCheck.metrics.islandRadius === 25.8 && worldCheck.metrics.walkRadius === 24.75 && worldCheck.trail,
+    `groundR=${worldCheck.groundRadius}, metrics=${JSON.stringify(worldCheck.metrics)}`,
+  );
+  const npcNames = worldCheck.npcs.map((n) => n.name);
+  const npcRoles = worldCheck.npcs.map((n) => n.role);
+  const greetersNear = worldCheck.npcs.filter((n) => Math.hypot(n.x, n.z - 8.2) < 6.5).length;
+  check(
+    "主城：7 位随机伙伴，名字与角色不重复，出生点附近有 2 位",
+    worldCheck.npcs.length === 7 && new Set(npcNames).size === 7 && new Set(npcRoles).size === 7 && worldCheck.villagers === 7 && greetersNear >= 2,
+    `${worldCheck.npcs.map((n) => `${n.name}·${n.role}`).join(" / ")}`,
+  );
+
+  // Auto-walk to a villager, step through the full conversation, then reopen with E.
+  const firstNpc = worldCheck.npcs[0];
+  await page.evaluate((id) => window.__xingyaApp.world.goToNpc(id), firstNpc.id);
+  await page.waitForSelector(".npc-modal", { timeout: 20000 });
+  await page.waitForTimeout(260);
+  const talkStart = await page.evaluate(() => ({
+    title: document.querySelector(".npc-modal .modal-title")?.textContent?.trim() ?? "",
+    role: document.querySelector(".npc-modal .modal-kicker")?.textContent?.trim() ?? "",
+    line: document.querySelector("#npc-dialog-line")?.textContent?.trim() ?? "",
+    step: document.querySelector("#npc-dialog-step")?.textContent?.trim() ?? "",
+    dots: document.querySelectorAll("#npc-dialog-dots i").length,
+    button: document.querySelector("#npc-dialog-next")?.textContent?.trim() ?? "",
+  }));
+  check(
+    "随机伙伴：自动走近后开启多句对话",
+    talkStart.title === firstNpc.name && talkStart.role.includes(firstNpc.role) && talkStart.line.length >= 6 && talkStart.step.startsWith("第 1 / ") && talkStart.dots >= 2 && talkStart.button.includes("继续"),
+    `${talkStart.title} · ${talkStart.step} · ${talkStart.line.slice(0, 24)}`,
+  );
+  await shot(page, "desktop-npc-dialogue");
+  const npcLines = [talkStart.line];
+  for (let i = 0; i < 6; i++) {
+    if (!(await page.locator(".npc-modal").count())) break;
+    await page.locator("#npc-dialog-next").click();
+    await page.waitForTimeout(170);
+    if (await page.locator("#npc-dialog-line").count()) {
+      const line = (await page.locator("#npc-dialog-line").innerText()).trim();
+      if (!npcLines.includes(line)) npcLines.push(line);
+    }
+  }
+  const talkClosed = await page.evaluate(() => ({
+    modal: Boolean(document.querySelector(".npc-modal")),
+    inputEnabled: window.__xingyaApp.world.inputEnabled === true,
+  }));
+  check("伙伴对话：可逐句继续并在最后一句关闭", npcLines.length >= 2 && !talkClosed.modal && talkClosed.inputEnabled, npcLines.map((l) => l.slice(0, 12)).join(" / "));
+  await page.waitForTimeout(300);
+  await page.keyboard.press("KeyE");
+  await page.waitForSelector(".npc-modal", { timeout: 5000 });
+  const talkAgain = (await page.locator("#npc-dialog-line").innerText()).trim();
+  check("伙伴对话：靠近后按 E 可再次交谈并轮换台词", talkAgain.length >= 6 && !npcLines.includes(talkAgain), talkAgain.slice(0, 30));
+  await page.locator(".npc-modal .modal-close").click();
+  await page.waitForTimeout(350);
+
+  // Space jump: starts from ground, lifts the rig, uses the jump pose overlay and lands.
+  await page.keyboard.press("Space");
+  const jump = await page.evaluate(async () => {
+    const w = window.__xingyaApp.world;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let activeSeen = false;
+    let phaseSeen = false;
+    let maxHeight = 0;
+    let maxStretch = 1;
+    let maxLean = 0;
+    for (let i = 0; i < 120; i++) {
+      await sleep(25);
+      const s = w.getJumpState();
+      if (s.active) activeSeen = true;
+      if (s.phase > 0) phaseSeen = true;
+      maxHeight = Math.max(maxHeight, s.height);
+      maxStretch = Math.max(maxStretch, w.explorer.model.scale.y);
+      maxLean = Math.max(maxLean, w.explorer.model.rotation.x);
+      if (activeSeen && !s.active) break;
+    }
+    return { activeSeen, phaseSeen, maxHeight, maxStretch, maxLean, final: w.getJumpState(), rootY: w.explorer.root.position.y };
+  });
+  check(
+    "跳跃：空格起跳、离地高度与姿态叠加生效并正常落地",
+    jump.activeSeen && jump.phaseSeen && jump.maxHeight > 0.6 && jump.maxHeight < 1.2 && jump.maxStretch > 1.02 && jump.maxLean > 0.01 && !jump.final.active && Math.abs(jump.final.height) < 0.001 && jump.final.count === 1 && jump.rootY < 0.001,
+    `峰值 ${jump.maxHeight.toFixed(2)}，拉伸 ${jump.maxStretch.toFixed(3)}，落地 y=${jump.rootY.toFixed(3)}，count=${jump.final.count}`,
+  );
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(240);
+  await shot(page, "desktop-jump");
+  await page.waitForTimeout(850);
+
   const beforeWalk = await page.evaluate(() => window.__xingyaApp.world.getSnapshot().position);
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(900);
@@ -352,6 +454,12 @@ async function runDesktop() {
   await page.waitForTimeout(3200);
   check("学科场景：三个站点（含 3D 出口）", (await page.evaluate(() => window.__xingyaApp.world.interactables.filter((i) => i.kind === "station").length)) === 3);
   check("学科场景：回到广场入口可交互", (await page.evaluate(() => window.__xingyaApp.world.interactables.some((i) => i.kind === "hub"))));
+  const mathNpcs = await page.evaluate(() => window.__xingyaApp.world.getNpcInfo());
+  check(
+    "数学场景：也有 4 位随机伙伴，且全岛昵称不重复",
+    mathNpcs.length === 4 && new Set(mathNpcs.map((n) => n.name)).size === 4 && new Set(mathNpcs.map((n) => n.role)).size === 4 && mathNpcs.every((n) => !npcNames.includes(n.name)),
+    mathNpcs.map((n) => `${n.name}·${n.role}`).join(" / "),
+  );
   await shot(page, "desktop-math-zone");
 
   // Start every template with its first mission, verify the HUD/hint/DOM and exit.
@@ -670,8 +778,27 @@ async function runMobile() {
   await page.locator("#tutorial-close").click();
   await page.waitForTimeout(600);
   check("移动端：显示虚拟摇杆与触摸提示", (await page.locator("#joystick").isVisible()) && (await page.locator("#touch-hint").isVisible()));
+  check("移动端：显示可点击的跳跃按钮", await page.locator("#btn-jump").isVisible());
   await noOverflow("移动端主城");
   await shot(page, "mobile-hub");
+
+  await page.locator("#btn-jump").tap();
+  const mobileJump = await page.evaluate(async () => {
+    const w = window.__xingyaApp.world;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let activeSeen = false;
+    let maxHeight = 0;
+    for (let i = 0; i < 120; i++) {
+      await sleep(25);
+      const s = w.getJumpState();
+      if (s.active) activeSeen = true;
+      maxHeight = Math.max(maxHeight, s.height);
+      if (activeSeen && !s.active) break;
+    }
+    return { activeSeen, maxHeight, final: w.getJumpState(), rootY: w.explorer.root.position.y };
+  });
+  check("移动端：点击跳跃按钮能起跳并落地", mobileJump.activeSeen && mobileJump.maxHeight > 0.6 && !mobileJump.final.active && mobileJump.rootY < 0.001, `峰值 ${mobileJump.maxHeight.toFixed(2)}`);
+  await page.waitForTimeout(350);
 
   // Drag the joystick upward; explorer should move.
   const before = await page.evaluate(() => window.__xingyaApp.world.getSnapshot().position);
@@ -689,6 +816,40 @@ async function runMobile() {
   const after = await page.evaluate(() => window.__xingyaApp.world.getSnapshot().position);
   check("移动端：拖动虚拟摇杆可移动角色", Math.hypot(after.x - before.x, after.z - before.z) > 0.03, `${before.x.toFixed(2)},${before.z.toFixed(2)} → ${after.x.toFixed(2)},${after.z.toFixed(2)}`);
   await shot(page, "mobile-hub-after-joystick");
+
+  await page.evaluate(() => {
+    const w = window.__xingyaApp.world;
+    w.goToNpc(w.getNpcInfo()[0].id);
+  });
+  await page.waitForSelector(".npc-modal", { timeout: 20000 });
+  await page.waitForTimeout(350);
+  const mobileNpc = await page.evaluate(() => {
+    const card = document.querySelector(".npc-modal").getBoundingClientRect();
+    const bubble = document.querySelector(".npc-dialog-bubble").getBoundingClientRect();
+    const next = document.querySelector("#npc-dialog-next").getBoundingClientRect();
+    return {
+      sw: document.documentElement.scrollWidth,
+      iw: innerWidth,
+      cardLeft: Math.round(card.left),
+      cardRight: Math.round(card.right),
+      bubbleWidth: Math.round(bubble.width),
+      nextHeight: Math.round(next.height),
+      line: document.querySelector("#npc-dialog-line")?.textContent?.trim() ?? "",
+    };
+  });
+  check(
+    "移动端：伙伴对话弹窗适配 390 宽屏且按钮可点",
+    mobileNpc.sw <= mobileNpc.iw + 1 && mobileNpc.cardLeft >= 0 && mobileNpc.cardRight <= mobileNpc.iw && mobileNpc.bubbleWidth > 240 && mobileNpc.nextHeight >= 44 && mobileNpc.line.length >= 6,
+    JSON.stringify(mobileNpc),
+  );
+  await shot(page, "mobile-npc-dialogue");
+  for (let i = 0; i < 6; i++) {
+    if (!(await page.locator(".npc-modal").count())) break;
+    await page.locator("#npc-dialog-next").tap();
+    await page.waitForTimeout(170);
+  }
+  await page.waitForTimeout(350);
+  check("移动端：伙伴对话可完整读完并关闭", !(await page.locator(".npc-modal").count()) && (await page.evaluate(() => window.__xingyaApp.world.inputEnabled === true)));
 
   await page.locator("#btn-map").click();
   await page.waitForSelector(".map-subject-card");
@@ -771,10 +932,11 @@ async function runMobile() {
   await waitWorld(page);
   await page.waitForTimeout(700);
   await shot(page, "mobile-landscape-hub");
-  check("横屏：主城摇杆与返回按钮可见", await page.evaluate(() => {
+  check("横屏：主城摇杆、跳跃与返回按钮可见", await page.evaluate(() => {
     const joy = document.querySelector("#joystick").getBoundingClientRect();
+    const jump = document.querySelector("#btn-jump").getBoundingClientRect();
     const back = document.querySelector("#btn-back-hub").getBoundingClientRect();
-    return joy.width > 60 && joy.bottom <= innerHeight + 1 && back.right <= innerWidth + 1;
+    return joy.width > 60 && joy.bottom <= innerHeight + 1 && jump.width > 40 && jump.bottom <= innerHeight + 1 && jump.right <= innerWidth + 1 && back.right <= innerWidth + 1;
   }));
   await noOverflow("移动横屏主城");
   await context.close();
